@@ -49,3 +49,7 @@ pwsh -NoProfile -File .\build.ps1
 ```
 
 The APK is generated at `build\Pixel-Calender.apk`.
+
+## License
+
+Pixel Calender is licensed under the [Apache License 2.0](LICENSE).
