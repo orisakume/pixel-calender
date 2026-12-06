@@ -1,0 +1,10 @@
+<resources>
+<style name="GlassDialog" parent="android:style/Theme.Material.Dialog.Alert">
+    <item name="android:windowBackground">@drawable/dialog_inset</item>
+    <item name="android:colorAccent">#BBC9FF</item>
+    <item name="android:textColorPrimary">#F4F3FF</item>
+    <item name="android:textColorSecondary">#CCD4F4</item>
+    <item name="android:colorBackground">#222A48</item>
+    <item name="android:backgroundDimAmount">0.42</item>
+</style>
+</resources>

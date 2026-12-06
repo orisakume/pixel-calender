@@ -1,0 +1,165 @@
+IN|01-26|Republic Day|
+IN|08-15|Independence Day|india
+IN|10-02|Gandhi Jayanti|
+IN|12-25|Christmas|winter
+IN|2026-03-04|Holi|holi
+IN|2026-03-21|Eid al-Fitr|eid
+IN|2026-03-26|Ram Navami|diwali
+IN|2026-04-03|Good Friday|
+IN|2026-05-27|Eid al-Adha|eid
+IN|2026-06-26|Muharram|
+IN|2026-09-04|Janmashtami|holi
+IN|2026-09-14|Ganesh Chaturthi|diwali
+IN|2026-10-20|Dussehra|diwali
+IN|2026-11-08|Diwali|diwali
+IN|2026-11-24|Guru Nanak Jayanti|harvest
+IN|2027-03-23|Holi|holi
+IN|2027-03-26|Good Friday|
+IN|2027-09-04|Ganesh Chaturthi|diwali
+IN|2027-10-29|Diwali|diwali
+KL|2026-04-15|Vishu|harvest
+KL|2026-08-26|Thiruvonam|onam
+KL|2027-04-15|Vishu|harvest
+KL|2027-09-12|Thiruvonam|onam
+KL|11-01|Kerala Piravi|
+TN|2026-01-15|Pongal|harvest
+TN|2027-01-15|Pongal|harvest
+TN|04-14|Tamil New Year|harvest
+DL|2026-10-26|Valmiki Jayanti|
+DL|2026-11-15|Chhath Puja|harvest
+US|01-01|New Year’s Day|winter
+US|06-19|Juneteenth|
+US|07-04|Independence Day|india
+US|10-31|Halloween|halloween
+US|11-11|Veterans Day|
+US|12-25|Christmas|winter
+GB|01-01|New Year’s Day|winter
+GB|10-31|Halloween|halloween
+GB|12-25|Christmas|winter
+GB|12-26|Boxing Day|
+CA|01-01|New Year’s Day|winter
+CA|07-01|Canada Day|india
+CA|09-30|National Day for Truth and Reconciliation|
+CA|11-11|Remembrance Day|
+CA|12-25|Christmas|winter
+CA|12-26|Boxing Day|
+AU|01-01|New Year’s Day|winter
+AU|01-26|Australia Day|india
+AU|04-25|Anzac Day|
+AU|12-25|Christmas|winter
+AU|12-26|Boxing Day|
+SG|01-01|New Year’s Day|winter
+SG|05-01|Labour Day|
+SG|08-09|National Day|india
+SG|12-25|Christmas|winter
+SG|2026-02-17|Chinese New Year|lunar
+SG|2026-02-18|Chinese New Year|lunar
+SG|2026-11-08|Deepavali|diwali
+SG|2027-02-06|Chinese New Year|lunar
+SG|2027-02-07|Chinese New Year|lunar
+JP|01-01|New Year’s Day|winter
+JP|02-11|National Foundation Day|
+JP|02-23|Emperor’s Birthday|
+JP|04-29|Shōwa Day|sakura
+JP|05-03|Constitution Memorial Day|sakura
+JP|05-04|Greenery Day|sakura
+JP|05-05|Children’s Day|sakura
+JP|08-11|Mountain Day|
+JP|11-03|Culture Day|
+JP|11-23|Labour Thanksgiving Day|harvest
+IN|2026-03-31|Mahavir Jayanti|
+IN|2026-05-01|Buddha Purnima|
+IN|2026-08-26|Milad-un-Nabi|eid
+IN|2027-03-10|Eid al-Fitr|eid
+IN|2027-04-15|Ram Navami|diwali
+IN|2027-04-19|Mahavir Jayanti|
+IN|2027-05-17|Eid al-Adha|eid
+IN|2027-05-20|Buddha Purnima|
+IN|2027-06-16|Muharram|
+IN|2027-08-15|Milad-un-Nabi|eid
+IN|2027-08-25|Janmashtami|holi
+IN|2027-10-09|Dussehra|diwali
+IN|2027-11-14|Guru Nanak Jayanti|harvest
+SG|2026-03-21|Hari Raya Puasa|eid
+SG|2026-04-03|Good Friday|
+SG|2026-05-27|Hari Raya Haji|eid
+SG|2026-05-31|Vesak Day|
+SG|2026-06-01|Vesak Day (observed)|
+SG|2026-08-10|National Day (observed)|
+SG|2026-11-09|Deepavali (observed)|
+SG|2027-02-08|Chinese New Year (observed)|
+SG|2027-03-10|Hari Raya Puasa|eid
+SG|2027-03-26|Good Friday|
+SG|2027-05-17|Hari Raya Haji|eid
+SG|2027-05-20|Vesak Day|
+SG|2027-10-28|Deepavali|diwali
+GB|2026-04-03|Good Friday|
+GB|2026-04-06|Easter Monday|
+GB|2026-12-28|Boxing Day (substitute day)|
+GB|2027-03-26|Good Friday|
+GB|2027-03-29|Easter Monday|
+GB|2027-12-27|Christmas (substitute day)|
+GB|2027-12-28|Boxing Day (substitute day)|
+
+MH|02-19|Shivaji Maharaj Jayanti|india
+MH|05-01|Maharashtra Day|india
+MH|2026-03-19|Gudi Padwa|harvest
+MH|2026-09-25|Anant Chaturdashi|diwali
+MH|2026-11-10|Bali Pratipada|diwali
+MH|2026-11-11|Bhaubeej|diwali
+OD|04-01|Odisha Day|india
+OD|2026-06-15|Raja Sankranti|harvest
+OD|2026-07-16|Rath Yatra|rath
+OD|2027-07-05|Rath Yatra|rath
+AS|2027-04-15|Bohag Bihu|bihu
+WB|2027-04-15|Bengali New Year|harvest
+HK|01-01|New Year's Day|winter
+HK|05-01|Labour Day|
+HK|07-01|Hong Kong SAR Establishment Day|
+HK|10-01|National Day|
+HK|12-25|Christmas|winter
+HK|2026-02-17|Lunar New Year|lunar
+HK|2026-02-18|Lunar New Year|lunar
+HK|2026-02-19|Lunar New Year|lunar
+HK|2026-04-03|Good Friday|
+HK|2026-04-04|Saturday after Good Friday|
+HK|2026-04-06|Ching Ming Festival (observed)|
+HK|2026-04-07|Easter Monday (observed)|
+HK|2026-05-25|Buddha's Birthday (observed)|
+HK|2026-06-19|Tuen Ng Festival|rath
+HK|2026-09-25|Mid-Autumn Festival|moon
+HK|2026-09-26|Day after Mid-Autumn Festival|
+HK|2026-10-19|Chung Yeung Festival (observed)|
+HK|2026-12-26|First weekday after Christmas|
+HK|2027-02-06|Lunar New Year|lunar
+HK|2027-02-08|Lunar New Year|lunar
+HK|2027-02-09|Lunar New Year (observed)|
+HK|2027-03-26|Good Friday|
+HK|2027-03-27|Saturday after Good Friday|
+HK|2027-03-29|Easter Monday|
+HK|2027-04-05|Ching Ming Festival|
+HK|2027-05-13|Buddha's Birthday|
+HK|2027-06-09|Tuen Ng Festival|rath
+HK|2027-09-15|Mid-Autumn Festival|moon
+HK|2027-09-16|Day after Mid-Autumn Festival|
+HK|2027-10-08|Chung Yeung Festival|
+HK|2027-12-27|First weekday after Christmas|
+
+AS|2026-01-14|Magh Bihu|bihu
+AS|2026-01-15|Magh Bihu|bihu
+AS|2026-04-14|Bohag Bihu|bihu
+AS|2026-04-15|Bohag Bihu|bihu
+AS|2026-04-16|Bohag Bihu|bihu
+AS|2026-10-18|Kati Bihu|bihu
+WB|01-12|Swami Vivekananda Jayanti|
+WB|01-23|Netaji Jayanti|
+WB|2026-01-23|Saraswati Puja|harvest
+WB|2026-03-03|Doljatra|holi
+WB|2026-04-15|Bengali New Year|harvest
+WB|2026-10-10|Mahalaya|
+WB|2026-10-17|Durga Puja|durga
+WB|2026-10-18|Durga Puja|durga
+WB|2026-10-19|Durga Puja|durga
+WB|2026-10-20|Durga Puja|durga
+WB|2026-10-21|Durga Puja|durga
+WB|2026-11-08|Kali Puja|diwali

@@ -1,0 +1,86 @@
+package app.pixelcalender;
+import java.util.*;
+
+final class UiWords {
+    private static final Map<String, String[]> WORDS = new HashMap<>();
+    static {
+        WORDS.put("Reminder alerts", new String[]{"रिमाइंडर सूचनाएँ", "ഓർമ്മപ്പെടുത്തൽ അറിയിപ്പുകൾ", "நினைவூட்டல் அறிவிப்புகள்", "Alertes de rappel", "通知のタイミング"});
+        WORDS.put("At the selected time", new String[]{"चुने हुए समय पर", "തിരഞ്ഞെടുത്ത സമയത്ത്", "தேர்ந்தெடுத்த நேரத்தில்", "À l’heure choisie", "設定時刻"});
+        WORDS.put("10 minutes before", new String[]{"10 मिनट पहले", "10 മിനിറ്റ് മുമ്പ്", "10 நிமிடம் முன்பு", "10 minutes avant", "10分前"});
+        WORDS.put("30 minutes before", new String[]{"30 मिनट पहले", "30 മിനിറ്റ് മുമ്പ്", "30 நிமிடம் முன்பு", "30 minutes avant", "30分前"});
+        WORDS.put("1 hour before", new String[]{"1 घंटा पहले", "1 മണിക്കൂർ മുമ്പ്", "1 மணி நேரம் முன்பு", "1 heure avant", "1時間前"});
+        WORDS.put("1 day before", new String[]{"1 दिन पहले", "1 ദിവസം മുമ്പ്", "1 நாள் முன்பு", "1 jour avant", "1日前"});
+        WORDS.put("1 week before", new String[]{"1 सप्ताह पहले", "1 ആഴ്ച മുമ്പ്", "1 வாரம் முன்பு", "1 semaine avant", "1週間前"});
+        WORDS.put("Snooze 10 min", new String[]{"10 मिनट बाद", "10 മിനിറ്റ് കഴിഞ്ഞ്", "10 நிமிடம் கழித்து", "Reporter de 10 min", "10分後に再通知"});
+        WORDS.put("Done", new String[]{"हो गया", "പൂർത്തിയായി", "முடிந்தது", "Terminé", "完了"});
+        WORDS.put("Go to year", new String[]{"वर्ष पर जाएँ", "വർഷത്തിലേക്ക് പോകുക", "ஆண்டுக்குச் செல்", "Aller à l’année", "年へ移動"});
+        WORDS.put("Go", new String[]{"जाएँ", "പോകുക", "செல்", "Aller", "移動"});
+        WORDS.put("Set time", new String[]{"समय चुनें", "സമയം തിരഞ്ഞെടുക്കുക", "நேரத்தைத் தேர்வுசெய்க", "Choisir l’heure", "時刻を設定"});
+        WORDS.put("Hour", new String[]{"घंटा", "മണിക്കൂർ", "மணி", "Heure", "時"});
+        WORDS.put("Minute", new String[]{"मिनट", "മിനിറ്റ്", "நிமிடம்", "Minute", "分"});
+        WORDS.put("Calendar", new String[]{"कैलेंडर", "കലണ്ടർ", "நாட்காட்டி", "Calendrier", "カレンダー"});
+        WORDS.put("Today", new String[]{"आज", "ഇന്ന്", "இன்று", "Aujourd’hui", "今日"});
+        WORDS.put("Day", new String[]{"दिन", "ദിവസം", "நாள்", "Jour", "日"});
+        WORDS.put("Week", new String[]{"सप्ताह", "ആഴ്ച", "வாரம்", "Semaine", "週"});
+        WORDS.put("Month", new String[]{"महीना", "മാസം", "மாதம்", "Mois", "月"});
+        WORDS.put("Year", new String[]{"वर्ष", "വർഷം", "ஆண்டு", "Année", "年"});
+        WORDS.put("Agenda", new String[]{"कार्यसूची", "ദിനക്രമം", "நிகழ்ச்சி நிரல்", "Programme", "予定"});
+        WORDS.put("Nothing scheduled", new String[]{"कोई कार्यक्रम नहीं", "പരിപാടികളില്ല", "நிகழ்வுகள் இல்லை", "Aucun événement", "予定はありません"});
+        WORDS.put("Settings", new String[]{"सेटिंग्स", "ക്രമീകരണങ്ങൾ", "அமைப்புகள்", "Paramètres", "設定"});
+        WORDS.put("Location", new String[]{"स्थान", "സ്ഥലം", "இடம்", "Lieu", "地域"});
+        WORDS.put("Language", new String[]{"भाषा", "ഭാഷ", "மொழி", "Langue", "言語"});
+        WORDS.put("Choose your location", new String[]{"अपना स्थान चुनें", "സ്ഥലം തിരഞ്ഞെടുക്കുക", "இடத்தைத் தேர்வுசெய்க", "Choisissez votre lieu", "地域を選択"});
+        WORDS.put("Choose a calendar to see local holidays and festivals.", new String[]{"स्थानीय छुट्टियों और त्योहारों के लिए कैलेंडर चुनें।", "അവധികളും ഉത്സവങ്ങളും കാണാൻ കലണ്ടർ തിരഞ്ഞെടുക്കുക.", "உள்ளூர் விடுமுறைகளுக்கும் திருவிழாக்களுக்கும் நாட்காட்டியைத் தேர்ந்தெடுக்கவும்.", "Choisissez un calendrier pour voir les fêtes locales.", "地域の祝日や祭りを表示するカレンダーを選択します。"});
+        WORDS.put("Continue", new String[]{"जारी रखें", "തുടരുക", "தொடரவும்", "Continuer", "続ける"});
+        WORDS.put("New event", new String[]{"नया कार्यक्रम", "പുതിയ പരിപാടി", "புதிய நிகழ்வு", "Nouvel événement", "新しい予定"});
+        WORDS.put("Edit event", new String[]{"कार्यक्रम संपादित करें", "പരിപാടി തിരുത്തുക", "நிகழ்வைத் திருத்து", "Modifier l’événement", "予定を編集"});
+        WORDS.put("Add event", new String[]{"कार्यक्रम जोड़ें", "പരിപാടി ചേർക്കുക", "நிகழ்வைச் சேர்", "Ajouter", "予定を追加"});
+        WORDS.put("Title", new String[]{"शीर्षक", "പേര്", "தலைப்பு", "Titre", "タイトル"});
+        WORDS.put("Notes", new String[]{"नोट्स", "കുറിപ്പുകൾ", "குறிப்புகள்", "Notes", "メモ"});
+        WORDS.put("All day", new String[]{"पूरे दिन", "ദിവസം മുഴുവൻ", "நாள் முழுவதும்", "Toute la journée", "終日"});
+        WORDS.put("Repeat", new String[]{"दोहराएँ", "ആവർത്തിക്കുക", "மீண்டும்", "Répéter", "繰り返し"});
+        WORDS.put("None", new String[]{"नहीं", "ഇല്ല", "இல்லை", "Jamais", "なし"});
+        WORDS.put("Daily", new String[]{"हर दिन", "ദിവസേന", "தினமும்", "Chaque jour", "毎日"});
+        WORDS.put("Weekly", new String[]{"हर सप्ताह", "എല്ലാ ആഴ്ചയും", "வாரந்தோறும்", "Chaque semaine", "毎週"});
+        WORDS.put("Monthly", new String[]{"हर महीने", "എല്ലാ മാസവും", "மாதந்தோறும்", "Chaque mois", "毎月"});
+        WORDS.put("Yearly", new String[]{"हर साल", "എല്ലാ വർഷവും", "ஆண்டுதோறும்", "Chaque année", "毎年"});
+        WORDS.put("Reminder", new String[]{"रिमाइंडर", "ഓർമ്മപ്പെടുത്തൽ", "நினைவூட்டல்", "Rappel", "リマインダー"});
+        WORDS.put("Reminders", new String[]{"रिमाइंडर", "ഓർമ്മപ്പെടുത്തലുകൾ", "நினைவூட்டல்கள்", "Rappels", "リマインダー"});
+        WORDS.put("Send a notification", new String[]{"सूचना भेजें", "അറിയിപ്പ് അയയ്ക്കുക", "அறிவிப்பை அனுப்பு", "Envoyer une notification", "通知する"});
+        WORDS.put("Save", new String[]{"सहेजें", "സംരക്ഷിക്കുക", "சேமி", "Enregistrer", "保存"});
+        WORDS.put("Cancel", new String[]{"रद्द करें", "റദ്ദാക്കുക", "ரத்து", "Annuler", "キャンセル"});
+        WORDS.put("Delete", new String[]{"हटाएँ", "ഇല്ലാതാക്കുക", "நீக்கு", "Supprimer", "削除"});
+        WORDS.put("Delete event?", new String[]{"कार्यक्रम हटाएँ?", "പരിപാടി ഇല്ലാതാക്കണോ?", "நிகழ்வை நீக்கவா?", "Supprimer l’événement ?", "予定を削除しますか？"});
+        WORDS.put("This removes every occurrence and its notification.", new String[]{"इससे सभी आवृत्तियाँ और सूचनाएँ हटेंगी।", "എല്ലാ ആവർത്തനങ്ങളും അറിയിപ്പും നീങ്ങും.", "அனைத்து நிகழ்வுகளும் அறிவிப்பும் நீங்கும்.", "Toutes les occurrences et leurs notifications seront supprimées.", "すべての繰り返しと通知を削除します。"});
+        WORDS.put("Past reminder", new String[]{"बीता रिमाइंडर", "കഴിഞ്ഞ ഓർമ്മപ്പെടുത്തൽ", "கடந்த நினைவூட்டல்", "Rappel passé", "過去のリマインダー"});
+        WORDS.put("Choose a future reminder time.", new String[]{"भविष्य का समय चुनें।", "ഭാവിയിലെ സമയം തിരഞ്ഞെടുക്കുക.", "எதிர்கால நேரத்தைத் தேர்ந்தெடுக்கவும்.", "Choisissez une heure à venir.", "未来の時刻を選択してください。"});
+        WORDS.put("Notifications", new String[]{"सूचनाएँ", "അറിയിപ്പുകൾ", "அறிவிப்புகள்", "Notifications", "通知"});
+        WORDS.put("Allow notifications?", new String[]{"सूचनाओं की अनुमति दें?", "അറിയിപ്പുകൾ അനുവദിക്കണോ?", "அறிவிப்புகளை அனுமதிக்கவா?", "Autoriser les notifications ?", "通知を許可しますか？"});
+        WORDS.put("Notifications deliver reminders at the time you pick. If you skip this, your calendar and events will still work, but reminder alerts will be off.", new String[]{"सूचनाएँ चुने गए समय पर रिमाइंडर देती हैं। अनुमति के बिना कैलेंडर और कार्यक्रम चलेंगे, लेकिन रिमाइंडर सूचनाएँ बंद रहेंगी।", "നിങ്ങൾ തിരഞ്ഞെടുത്ത സമയത്ത് അറിയിപ്പുകൾ ഓർമ്മിപ്പിക്കും. ഒഴിവാക്കിയാൽ കലണ്ടർ പ്രവർത്തിക്കും, പക്ഷേ ഓർമ്മപ്പെടുത്തൽ അറിയിപ്പുകൾ ലഭിക്കില്ല.", "நீங்கள் தேர்ந்தெடுத்த நேரத்தில் நினைவூட்டல்கள் வரும். தவிர்த்தால் நாட்காட்டி இயங்கும், ஆனால் நினைவூட்டல் அறிவிப்புகள் வராது.", "Les notifications déclenchent vos rappels à l’heure choisie. Sans autorisation, vos événements restent accessibles, mais vous ne recevrez aucune alerte.", "選んだ時刻にリマインダーを通知します。許可しなくても予定表を使えますが、通知は届きません。"});
+        WORDS.put("Allow", new String[]{"अनुमति दें", "അനുവദിക്കുക", "அனுமதி", "Autoriser", "許可"});
+        WORDS.put("Not now", new String[]{"अभी नहीं", "ഇപ്പോൾ വേണ്ട", "இப்போது வேண்டாம்", "Plus tard", "今はしない"});
+        WORDS.put("On", new String[]{"चालू", "ഓൺ", "இயக்கத்தில்", "Activé", "オン"});
+        WORDS.put("Off", new String[]{"बंद", "ഓഫ്", "முடக்கத்தில்", "Désactivé", "オフ"});
+        WORDS.put("Google Calendar", new String[]{"Google कैलेंडर", "Google കലണ്ടർ", "Google நாட்காட்டி", "Google Agenda", "Google カレンダー"});
+        WORDS.put("Read events already synced to this phone.", new String[]{"फ़ोन पर सिंक किए गए कार्यक्रम दिखाएँ।", "ഈ ഫോണിൽ സമന്വയിപ്പിച്ച പരിപാടികൾ കാണുക.", "இந்த மொபைலில் ஒத்திசைத்த நிகழ்வுகளைக் காட்டு.", "Afficher les événements synchronisés sur ce téléphone.", "この端末に同期済みの予定を表示します。"});
+        WORDS.put("Contact birthdays", new String[]{"संपर्कों के जन्मदिन", "കോൺടാക്റ്റ് ജന്മദിനങ്ങൾ", "தொடர்புகளின் பிறந்தநாள்கள்", "Anniversaires des contacts", "連絡先の誕生日"});
+        WORDS.put("Show birthdays from this phone’s contacts.", new String[]{"फ़ोन के संपर्कों के जन्मदिन दिखाएँ।", "ഫോണിലെ കോൺടാക്റ്റുകളുടെ ജന്മദിനങ്ങൾ കാണുക.", "இந்த மொபைலின் தொடர்புகளின் பிறந்தநாள்களைக் காட்டு.", "Afficher les anniversaires des contacts du téléphone.", "端末の連絡先の誕生日を表示します。"});
+        WORDS.put("Birthday", new String[]{"जन्मदिन", "ജന്മദിനം", "பிறந்தநாள்", "Anniversaire", "誕生日"});
+        WORDS.put("Holiday", new String[]{"छुट्टी / त्योहार", "അവധി / ഉത്സവം", "விடுமுறை / திருவிழா", "Fête ou jour férié", "祝日・祭り"});
+        WORDS.put("Previous", new String[]{"पिछला", "മുമ്പത്തെ", "முந்தைய", "Précédent", "前へ"});
+        WORDS.put("Next", new String[]{"अगला", "അടുത്തത്", "அடுத்து", "Suivant", "次へ"});
+        WORDS.put("Back", new String[]{"वापस", "പിന്നോട്ട്", "பின்", "Retour", "戻る"});
+        WORDS.put("Could not save your changes.", new String[]{"बदलाव सहेजे नहीं जा सके।", "മാറ്റങ്ങൾ സംരക്ഷിക്കാനായില്ല.", "மாற்றங்களைச் சேமிக்க முடியவில்லை.", "Impossible d’enregistrer les modifications.", "変更を保存できませんでした。"});
+        WORDS.put("View event", new String[]{"कार्यक्रम देखें", "പരിപാടി കാണുക", "நிகழ்வைக் காண்க", "Afficher l’événement", "予定を表示"});
+        WORDS.put("Holi", new String[]{"होली", "ഹോളി", "ஹோலி", "Holi", "ホーリー"});
+        WORDS.put("Diwali", new String[]{"दीपावली", "ദീപാവലി", "தீபாவளி", "Diwali", "ディーワーリー"});
+        WORDS.put("Thiruvonam", new String[]{"तिरुवोणम", "തിരുവോണം", "திருவோணம்", "Thiruvonam", "ティルヴォーナム"});
+        WORDS.put("Pongal", new String[]{"पोंगल", "പൊങ്കൽ", "பொங்கல்", "Pongal", "ポンガル"});
+        WORDS.put("Christmas", new String[]{"क्रिसमस", "ക്രിസ്മസ്", "கிறிஸ்துமஸ்", "Noël", "クリスマス"});
+    }
+    static String get(Locale locale, String key) {
+        String[] words = WORDS.get(key);
+        int index = Arrays.asList(CalendarData.TAGS).indexOf(locale.getLanguage()) - 1;
+        return words == null || index < 0 ? key : words[index];
+    }
+}
