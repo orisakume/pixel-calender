@@ -32,11 +32,26 @@ public final class MainActivity extends Activity {
             selected=LocalDate.parse(saved.getString("day"));
             page=saved.getString("page");
             mode=saved.getInt("mode");
-        } else if (getIntent().hasExtra("day")) selected=LocalDate.parse(getIntent().getStringExtra("day"));
+        } else {
+            selected = launchDay(getIntent());
+        }
         if (!data.prefs.contains("region")) page="welcome";
         getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
         getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
         render();
+    }
+
+    private LocalDate launchDay(Intent intent) {
+        String date = intent.getStringExtra("day");
+        if (date != null) {
+            try {
+                LocalDate requested = LocalDate.parse(date);
+                if (requested.getYear() >= 1 && requested.getYear() <= 9999) return requested;
+            } catch (DateTimeException ignored) {
+                // A malformed deep link should open the calendar normally.
+            }
+        }
+        return LocalDate.now();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -221,7 +236,6 @@ public final class MainActivity extends Activity {
                 regionButtons.add(option);
                 weight(line, option, j == i ? 0 : 7);
             }
-            if (line.getChildCount() == 1) weight(line, new View(this), 7);
             add(body, line, 8);
         }
         add(body,pill(t("Continue"),true,()->{
@@ -618,7 +632,10 @@ public final class MainActivity extends Activity {
     private void editor(CalendarData.Entry old, String contactName, LocalDate initialDay) {
         boolean fromContact = contactName != null;
         LocalDate[] day={old==null?initialDay:old.day};
-        LocalTime[] time={old==null?(fromContact ? LocalTime.of(9,0) : LocalTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)):old.time};
+        LocalTime now = LocalTime.now();
+        LocalTime suggested = now.plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+        if (initialDay.equals(LocalDate.now()) && suggested.isBefore(now)) suggested = LocalTime.of(23, 59);
+        LocalTime[] time = {old != null ? old.time : fromContact ? LocalTime.of(9, 0) : suggested};
         int[] repeat={old==null?0:old.repeat};
         int[] alerts = {old == null || old.alerts == 0 ? CalendarData.AT_TIME : old.alerts};
         LinearLayout fields=column();
