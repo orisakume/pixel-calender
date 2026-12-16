@@ -21,7 +21,9 @@ final class CalendarData {
     static final String[] TAGS = {"en","hi","ml","ta","fr","ja"};
     static final int[] ALERT_MINUTES = {0, 10, 30, 60, 1440, 10080};
     static final int AT_TIME = 1;
-    static final String[] REPEAT = {"None","Daily","Weekly","Monthly","Yearly"};
+    static final String[] REPEAT = {"None","Daily","Weekly","Monthly","Yearly","Weekdays","Every other week"};
+    static final String[] CALENDARS = {"Personal", "Work", "Family"};
+    static final int[] CALENDAR_COLORS = {0xffa6c3ff, 0xff7de0cb, 0xffffbcda};
     final android.content.SharedPreferences prefs;
     final Context context;
 
@@ -41,8 +43,25 @@ final class CalendarData {
         final LocalTime time;
         final int repeat;
         final boolean reminder, allDay, birthday;
-        final int alerts;
+        final int alerts, calendar;
+        final long duration;
+        final String location, link;
+        final LocalDate until;
+        final Set<LocalDate> skipped;
         Entry(String id, String title, String note, LocalDate day, LocalTime time, int repeat, int alerts, boolean allDay, boolean birthday) {
+            this(id, title, note, day, time, repeat, alerts, allDay, birthday,
+                allDay ? 1440 : 0, "", "", 0, null, Collections.emptySet());
+        }
+
+        Entry(String id, String title, String note, LocalDate day, LocalTime time, int repeat, int alerts,
+              boolean allDay, boolean birthday, long duration, String location, String link,
+              int calendar, LocalDate until, Set<LocalDate> skipped) {
+            this.duration = duration;
+            this.location = location;
+            this.link = link;
+            this.calendar = calendar;
+            this.until = until;
+            this.skipped = new HashSet<>(skipped);
             this.id = id;
             this.title = title;
             this.note = note;
@@ -55,15 +74,36 @@ final class CalendarData {
             this.allDay = allDay;
         }
         boolean occurs(LocalDate date) {
-            if (date.isBefore(day)) return false;
+            if (date.isBefore(day) || (until != null && date.isAfter(until)) || skipped.contains(date)) return false;
             switch (repeat) {
                 case 1: return true;
                 case 2: return date.getDayOfWeek() == day.getDayOfWeek();
                 case 3: return date.getDayOfMonth() == Math.min(day.getDayOfMonth(), date.lengthOfMonth());
                 case 4: return date.getMonth() == day.getMonth() && date.getDayOfMonth() == Math.min(day.getDayOfMonth(), date.lengthOfMonth());
+                case 5: return date.getDayOfWeek().getValue() <= 5;
+                case 6: return java.time.temporal.ChronoUnit.DAYS.between(day, date) % 14 == 0;
                 default: return date.equals(day);
             }
         }
+        LocalDateTime start(LocalDate occurrence) {
+            return occurrence.atTime(allDay ? LocalTime.MIDNIGHT : time);
+        }
+
+        boolean covers(LocalDate date) {
+            if (occurs(date)) return true;
+            long previousDays = (duration + 1439) / 1440;
+            for (long i = 1; i <= previousDays; i++) {
+                LocalDate earlier = date.minusDays(i);
+                if (occurs(earlier) && start(earlier).plusMinutes(duration).isAfter(date.atStartOfDay())) return true;
+            }
+            return false;
+        }
+
+        Entry range(LocalDate end, Set<LocalDate> exceptions) {
+            return new Entry(id, title, note, day, time, repeat, alerts, allDay, birthday,
+                duration, location, link, calendar, end, exceptions);
+        }
+
         long next(long after) {
             long next = Long.MAX_VALUE;
             for (int i = 0; i < ALERT_MINUTES.length; i++) {
@@ -81,9 +121,9 @@ final class CalendarData {
         LocalDate nextOccurrence(long after, int minutesBefore) {
             LocalDate first = Instant.ofEpochMilli(after).atZone(ZoneId.systemDefault()).toLocalDate();
             if (first.isBefore(day)) first = day;
-            for (int offset = 0; offset <= 375; offset++) {
+            for (int offset = 0; offset <= 740; offset++) {
                 LocalDate date = first.plusDays(offset);
-                if (date.getYear() > 9999 || (repeat == 0 && date.isAfter(day))) return null;
+                if (date.getYear() > 9999 || (repeat == 0 && date.isAfter(day)) || (until != null && date.isAfter(until))) return null;
                 if (occurs(date) && alarmTime(date, minutesBefore) > after) return date;
             }
             return null;
@@ -96,32 +136,63 @@ final class CalendarData {
             JSONArray array = new JSONArray(prefs.getString("entries", "[]"));
             for (int i = 0; i < array.length(); i++) {
                 JSONObject row = array.getJSONObject(i);
-                entries.add(new Entry(row.getString("id"), row.getString("title"), row.getString("note"),
-                    LocalDate.parse(row.getString("day")), LocalTime.parse(row.getString("time")),
-                    row.getInt("repeat"), row.optInt("alerts", row.optBoolean("reminder") ? AT_TIME : 0),
-                    row.getBoolean("allDay"), row.optBoolean("birthday")));
+                entries.add(decode(row));
             }
         } catch (JSONException ignored) { }
         return entries;
     }
 
+    static Entry decode(JSONObject row) throws JSONException {
+        boolean allDay = row.getBoolean("allDay");
+        Set<LocalDate> skipped = new HashSet<>();
+        JSONArray dates = row.optJSONArray("skipped");
+        if (dates != null) for (int i = 0; i < dates.length(); i++) skipped.add(LocalDate.parse(dates.getString(i)));
+        String until = row.optString("until");
+        return new Entry(row.getString("id"), row.getString("title"), row.getString("note"),
+            LocalDate.parse(row.getString("day")), LocalTime.parse(row.getString("time")),
+            row.getInt("repeat"), row.optInt("alerts", row.optBoolean("reminder") ? AT_TIME : 0),
+            allDay, row.optBoolean("birthday"), Math.max(0, Math.min(527040, row.optLong("duration", allDay ? 1440 : 0))),
+            row.optString("location"), row.optString("link"), Math.max(0, Math.min(CALENDARS.length - 1, row.optInt("calendar"))),
+            until.isEmpty() ? null : LocalDate.parse(until), skipped);
+    }
+
+    static JSONObject encode(Entry entry) throws JSONException {
+        JSONArray skipped = new JSONArray();
+        for (LocalDate date : entry.skipped) skipped.put(date.toString());
+        return new JSONObject().put("id", entry.id).put("title", entry.title).put("note", entry.note)
+            .put("day", entry.day.toString()).put("time", entry.time.toString()).put("repeat", entry.repeat)
+            .put("alerts", entry.alerts).put("allDay", entry.allDay).put("birthday", entry.birthday)
+            .put("duration", entry.duration).put("location", entry.location).put("link", entry.link)
+            .put("calendar", entry.calendar).put("until", entry.until == null ? "" : entry.until.toString()).put("skipped", skipped);
+    }
+
+    int visibleMask() { return prefs.getInt("calendarMask", 7); }
+    boolean visible(Entry entry) { return (visibleMask() & (1 << entry.calendar)) != 0; }
+
     boolean change(Entry entry, boolean remove) {
-        List<Entry> entries = entries();
-        entries.removeIf(existing -> existing.id.equals(entry.id));
-        if (!remove) entries.add(entry);
-        JSONArray array = new JSONArray();
-        for (Entry item : entries) {
-            try {
-                array.put(new JSONObject().put("id", item.id).put("title", item.title).put("note", item.note)
-                    .put("day", item.day.toString()).put("time", item.time.toString()).put("repeat", item.repeat)
-                    .put("alerts", item.alerts).put("allDay", item.allDay).put("birthday", item.birthday));
-            } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
-        }
-        if (!prefs.edit().putString("entries", array.toString()).commit()) return false;
-        ReminderReceiver.cancel(context, entry);
-        if (!remove) ReminderReceiver.schedule(context, entry);
+        return change(remove ? Collections.emptyList() : Collections.singletonList(entry), Collections.singleton(entry.id));
+    }
+
+    boolean change(List<Entry> replacements, Set<String> removed) {
+        List<Entry> previous = entries();
+        Map<String, Entry> next = new LinkedHashMap<>();
+        for (Entry entry : previous) if (!removed.contains(entry.id)) next.put(entry.id, entry);
+        for (Entry entry : replacements) next.put(entry.id, entry);
+        if (!write(next.values(), prefs.edit())) return false;
+        Set<String> changed = new HashSet<>(removed);
+        for (Entry entry : replacements) changed.add(entry.id);
+        for (Entry entry : previous) if (changed.contains(entry.id)) ReminderReceiver.cancel(context, entry);
+        for (Entry entry : replacements) ReminderReceiver.schedule(context, entry);
         AgendaWidget.refresh(context);
         return true;
+    }
+
+    boolean write(Collection<Entry> entries, SharedPreferences.Editor settings) {
+        JSONArray array = new JSONArray();
+        try {
+            for (Entry entry : entries) array.put(encode(entry));
+        } catch (JSONException failure) { return false; }
+        return settings.putString("entries", array.toString()).commit();
     }
 
     static final class Holiday {
@@ -130,8 +201,22 @@ final class CalendarData {
     }
 
     Map<LocalDate, List<Holiday>> holidays(int year) {
+        return holidays(year, code());
+    }
+
+    Map<LocalDate, List<Holiday>> displayedHolidays(int year) {
+        Map<LocalDate, List<Holiday>> days = holidays(year);
+        for (String region : prefs.getStringSet("holidayRegions", Collections.emptySet())) {
+            if (region.equals(code()) || !Arrays.asList(CODES).contains(region)) continue;
+            holidays(year, region).forEach((day, list) -> {
+                for (Holiday holiday : list) add(days, day, holiday.name, holiday.theme);
+            });
+        }
+        return days;
+    }
+
+    private Map<LocalDate, List<Holiday>> holidays(int year, String region) {
         Map<LocalDate, List<Holiday>> days = new HashMap<>();
-        String region = code();
         try (BufferedReader input = new BufferedReader(new InputStreamReader(context.getAssets().open("holidays.txt"), java.nio.charset.StandardCharsets.UTF_8))) {
             String line;
             while ((line = input.readLine()) != null) {
@@ -160,11 +245,23 @@ final class CalendarData {
             add(days, jan.plusMonths(4).with(TemporalAdjusters.lastInMonth(DayOfWeek.MONDAY)), "Spring bank holiday", "");
             add(days, jan.plusMonths(7).with(TemporalAdjusters.lastInMonth(DayOfWeek.MONDAY)), "Summer bank holiday", "");
         }
+        JSONArray cached = HolidayUpdates.cached(prefs, region);
+        for (int i = 0; i < cached.length(); i++) {
+            JSONArray holiday = cached.optJSONArray(i);
+            if (holiday == null) continue;
+            LocalDate day = LocalDate.parse(holiday.optString(0));
+            if (day.getYear() != year) continue;
+            String name = holiday.optString(1);
+            String theme = name.toLowerCase(Locale.ROOT).contains("lunar new year") ? "lunar"
+                : name.toLowerCase(Locale.ROOT).contains("christmas") ? "winter" : "";
+            if (!days.containsKey(day)) add(days, day, name, theme);
+        }
         return days;
     }
 
     private void add(Map<LocalDate,List<Holiday>> days, LocalDate date, String name, String theme) {
-        days.computeIfAbsent(date, ignored -> new ArrayList<>()).add(new Holiday(name, theme));
+        List<Holiday> items = days.computeIfAbsent(date, ignored -> new ArrayList<>());
+        if (items.stream().noneMatch(item -> item.name.equals(name))) items.add(new Holiday(name, theme));
     }
 
     boolean allowed(String permission) { return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
@@ -172,7 +269,13 @@ final class CalendarData {
         final String title;
         final LocalTime time;
         final boolean birthday;
+        final long eventId;
         LinkedItem(String title, LocalTime time, boolean birthday) {
+            this(title, time, birthday, -1);
+        }
+
+        LinkedItem(String title, LocalTime time, boolean birthday, long eventId) {
+            this.eventId = eventId;
             this.title = title;
             this.time = time;
             this.birthday = birthday;
@@ -210,7 +313,7 @@ final class CalendarData {
             ContentUris.appendId(uri, start.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli());
             ContentUris.appendId(uri, end.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli());
             try (Cursor cursor = context.getContentResolver().query(uri.build(),
-                    new String[]{"title","begin","end","allDay"}, "account_type=? AND visible=1", new String[]{"com.google"}, "begin ASC")) {
+                    new String[]{"title","begin","end","allDay","event_id"}, "account_type=? AND visible=1", new String[]{"com.google"}, "begin ASC")) {
                 if (cursor != null) while (cursor.moveToNext()) {
                     boolean allDay = cursor.getInt(3) != 0;
                     ZoneId eventZone = allDay ? ZoneOffset.UTC : zone;
@@ -219,7 +322,7 @@ final class CalendarData {
                     LocalDate day = begin.toLocalDate().isBefore(start) ? start : begin.toLocalDate();
                     for (; !day.isAfter(last) && !day.isAfter(end); day = day.plusDays(1)) {
                         LocalTime time = allDay || !day.equals(begin.toLocalDate()) ? null : begin.toLocalTime();
-                        result.computeIfAbsent(day, ignored -> new ArrayList<>()).add(new LinkedItem(cursor.getString(0), time, false));
+                        result.computeIfAbsent(day, ignored -> new ArrayList<>()).add(new LinkedItem(cursor.getString(0), time, false, cursor.getLong(4)));
                     }
                 }
             } catch (RuntimeException ignored) { }

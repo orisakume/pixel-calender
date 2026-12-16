@@ -163,3 +163,7 @@ WB|2026-10-19|Durga Puja|durga
 WB|2026-10-20|Durga Puja|durga
 WB|2026-10-21|Durga Puja|durga
 WB|2026-11-08|Kali Puja|diwali
+
+GB|2028-01-03|New Year's Day (substitute day)|
+GB|2028-04-14|Good Friday|
+GB|2028-04-17|Easter Monday|
