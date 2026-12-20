@@ -12,7 +12,7 @@ import org.json.*;
 final class CalendarFile {
     private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmss", Locale.ROOT);
-    private static final String[] SETTINGS = {"region", "language", "calendarMask", "holidayRegions", "contacts", "google"};
+    private static final String[] SETTINGS = {"region", "language", "calendarMask", "holidayRegions", "contacts", "google", "show.Birthdays", "show.Public holidays", "show.Festivals", "show.Moon phases"};
     private static final String[] FREQUENCY = {"", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"};
 
     static byte[] backup(CalendarData data) throws JSONException {
@@ -25,7 +25,8 @@ final class CalendarFile {
             else if (value != null) settings.put(key, value);
         }
         return new JSONObject().put("format", "Pixel Calender").put("version", 1)
-            .put("entries", entries).put("settings", settings).toString(2).getBytes(StandardCharsets.UTF_8);
+            .put("entries", entries).put("settings", settings).put("tasks", new Organizer(data).rows("tasks"))
+            .put("templates", new Organizer(data).rows("templates")).toString(2).getBytes(StandardCharsets.UTF_8);
     }
 
     static boolean restore(CalendarData data, String text) throws JSONException {
@@ -55,6 +56,12 @@ final class CalendarFile {
             if (Arrays.asList(CalendarData.CODES).contains(choices.optString(i))) regions.add(choices.optString(i));
         }
         editor.putStringSet("holidayRegions", regions);
+        for (String key : new String[]{"tasks", "templates"}) {
+            JSONArray rows = root.optJSONArray(key);
+            if (rows != null) editor.putString(key, rows.toString());
+        }
+        for (String key : new String[]{"show.Birthdays", "show.Public holidays", "show.Festivals", "show.Moon phases"})
+            if (settings.has(key)) editor.putBoolean(key, settings.optBoolean(key));
         List<CalendarData.Entry> previous = data.entries();
         if (!data.write(entries, editor)) return false;
         for (CalendarData.Entry entry : previous) ReminderReceiver.cancel(data.context, entry);
@@ -86,11 +93,11 @@ final class CalendarFile {
             if (!entry.note.isEmpty()) line(out, "DESCRIPTION:" + escape(entry.note));
             if (!entry.location.isEmpty()) line(out, "LOCATION:" + escape(entry.location));
             if (!entry.link.isEmpty()) line(out, "URL:" + escape(entry.link));
-            line(out, property("DTSTART", entry.start(entry.day), entry.allDay));
-            if (entry.duration > 0) line(out, property("DTEND", entry.start(entry.day).plusMinutes(entry.duration), entry.allDay));
+            line(out, property("DTSTART", entry.start(entry.day), entry));
+            if (entry.duration > 0) line(out, property("DTEND", entry.start(entry.day).plusMinutes(entry.duration), entry));
             String rule = rule(entry);
             if (!rule.isEmpty()) line(out, "RRULE:" + rule);
-            for (LocalDate date : entry.skipped) line(out, property("EXDATE", entry.start(date), entry.allDay));
+            for (LocalDate date : entry.skipped) line(out, property("EXDATE", entry.start(date), entry));
             for (int i = 0; i < CalendarData.ALERT_MINUTES.length; i++) {
                 if ((entry.alerts & (1 << i)) == 0) continue;
                 line(out, "BEGIN:VALARM");
@@ -112,12 +119,16 @@ final class CalendarFile {
         if (entry.repeat == 5) value = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR";
         else if (entry.repeat == 6) value = "FREQ=WEEKLY;INTERVAL=2";
         else value = "FREQ=" + FREQUENCY[entry.repeat];
-        if (entry.until != null) value += ";UNTIL=" + (entry.allDay ? DAY.format(entry.until) : TIME.format(entry.until.atTime(entry.time)));
+        if (entry.until != null) value += ";UNTIL=" + (entry.allDay ? DAY.format(entry.until) : entry.zoneId.isEmpty() ? TIME.format(entry.until.atTime(entry.time)) :
+            TIME.format(entry.until.atTime(entry.time).atZone(entry.zone()).withZoneSameInstant(ZoneOffset.UTC)) + "Z");
         return value;
     }
 
-    private static String property(String key, LocalDateTime date, boolean allDay) {
-        return key + (allDay ? ";VALUE=DATE:" + DAY.format(date) : ":" + TIME.format(date));
+    private static String property(String key, LocalDateTime date, CalendarData.Entry entry) {
+        if (entry.allDay) return key + ";VALUE=DATE:" + DAY.format(date);
+        if (entry.zoneId.equals("Z") || entry.zoneId.equals("UTC")) return key + ":" + TIME.format(date) + "Z";
+        if (!entry.zoneId.isEmpty()) return key + ";TZID=" + entry.zoneId + ":" + TIME.format(date);
+        return key + ":" + TIME.format(date);
     }
 
     private static String escape(String text) {
@@ -177,16 +188,20 @@ final class CalendarFile {
         return fields.getOrDefault(key, Collections.singletonList("")).get(0);
     }
 
-    private static LocalDateTime eventTime(String key, String text) {
+    private static ZoneId eventZone(String key, String text) {
+        if (text.endsWith("Z")) return ZoneOffset.UTC;
+        int index = key.indexOf("TZID=");
+        if (index < 0) return null;
+        String name = key.substring(index + 5).split(";", 2)[0].replace("\"", "");
+        return ZoneId.getAvailableZoneIds().stream().filter(zone -> zone.equalsIgnoreCase(name))
+            .findFirst().map(ZoneId::of).orElseThrow(IllegalArgumentException::new);
+    }
+
+    private static LocalDateTime eventTime(String key, String text, ZoneId target) {
         if (text.length() == 8) return LocalDate.parse(text, DAY).atStartOfDay();
-        boolean utc = text.endsWith("Z");
-        LocalDateTime time = LocalDateTime.parse(utc ? text.substring(0, text.length() - 1) : text, TIME);
-        if (utc) return time.atOffset(ZoneOffset.UTC).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
-        int tz = key.indexOf("TZID=");
-        if (tz < 0) return time;
-        String zone = key.substring(tz + 5).split(";", 2)[0].replace("\"", "");
-        ZoneId zoneId = ZoneId.getAvailableZoneIds().stream().filter(id -> id.equalsIgnoreCase(zone)).findFirst().map(ZoneId::of).orElseThrow(IllegalArgumentException::new);
-        return time.atZone(zoneId).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+        LocalDateTime time = LocalDateTime.parse(text.endsWith("Z") ? text.substring(0, text.length() - 1) : text, TIME);
+        ZoneId source = eventZone(key, text);
+        return source == null || target == null ? time : time.atZone(source).withZoneSameInstant(target).toLocalDateTime();
     }
 
     private static String propertyKey(Map<String, List<String>> fields, String prefix) {
@@ -199,10 +214,11 @@ final class CalendarFile {
         String startKey = propertyKey(fields, "DTSTART");
         String startValue = value(fields, startKey);
         boolean allDay = startValue.length() == 8;
-        LocalDateTime start = eventTime(startKey, startValue);
+        ZoneId zone = allDay ? null : eventZone(startKey, startValue);
+        LocalDateTime start = eventTime(startKey, startValue, zone);
         if (start.getYear() < 1 || start.getYear() > 9999) throw new IllegalArgumentException();
         String endKey = propertyKey(fields, "DTEND");
-        LocalDateTime end = fields.containsKey(endKey) ? eventTime(endKey, value(fields, endKey))
+        LocalDateTime end = fields.containsKey(endKey) ? eventTime(endKey, value(fields, endKey), zone)
             : fields.containsKey("DURATION") ? start.plus(Duration.parse(value(fields, "DURATION"))) : allDay ? start.plusDays(1) : start;
         long duration = ChronoUnit.MINUTES.between(start, end);
         if (duration < 0 || duration > 527040) throw new IllegalArgumentException();
@@ -217,11 +233,11 @@ final class CalendarFile {
         else if (rule.containsKey("BYDAY")) throw new IllegalArgumentException();
         if ("2".equals(rule.get("INTERVAL")) && repeat == 2) repeat = 6;
         else if (!"1".equals(rule.getOrDefault("INTERVAL", "1"))) throw new IllegalArgumentException();
-        LocalDate until = rule.containsKey("UNTIL") ? eventTime("UNTIL", rule.get("UNTIL")).toLocalDate() : null;
+        LocalDate until = rule.containsKey("UNTIL") ? eventTime("UNTIL", rule.get("UNTIL"), zone).toLocalDate() : null;
         Set<LocalDate> skipped = new HashSet<>();
         String exclusion = propertyKey(fields, "EXDATE");
         for (String dates : fields.getOrDefault(exclusion, Collections.emptyList()))
-            for (String date : dates.split(",")) skipped.add(eventTime(exclusion, date).toLocalDate());
+            for (String date : dates.split(",")) skipped.add(eventTime(exclusion, date, zone).toLocalDate());
         int alerts = 0;
         for (String trigger : fields.getOrDefault("TRIGGER", Collections.emptyList())) {
             try {
@@ -236,6 +252,6 @@ final class CalendarFile {
         String title = unescape(value(fields, "SUMMARY"));
         return new CalendarData.Entry(id, title.isEmpty() ? "Event" : title, unescape(value(fields, "DESCRIPTION")),
             start.toLocalDate(), start.toLocalTime(), repeat, alerts, allDay, false, duration,
-            unescape(value(fields, "LOCATION")), unescape(value(fields, "URL")), 0, until, skipped);
+            unescape(value(fields, "LOCATION")), unescape(value(fields, "URL")), 0, until, skipped, zone == null ? "" : zone.getId());
     }
 }

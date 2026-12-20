@@ -29,14 +29,18 @@ Pixel Calender is an offline-first Android calendar with a liquid-glass interfac
 - **Calendar files** with iCalendar (.ics) import and export and local backup and restore for events and settings.
 - **Multiple reminders** at the selected time or up to a week ahead. Notifications offer **Snooze 10 min** and **Done**. Done silences the remaining alerts for that occurrence.
 - **Yearly birthdays** added manually or displayed from Android Contacts with permission. Tap a contact birthday to create a yearly entry with your own alerts.
-- **Regional holidays and festival themes** across 15 location choices. Choose a location during setup or in Settings. The app applies selected festival palettes automatically on their dates.
+- **Regional holidays and festival themes** across 20 location choices. Choose a location during setup or in Settings. The app applies selected festival palettes automatically on their dates.
 - **Optional Google Calendar integration** for reading visible calendars and saving events and guest lists to writable calendars through Android Calendar Provider.
-- **Home-screen widgets** for today's agenda and a resizable liquid-glass month grid that defaults to medium (4 × 3) and opens the tapped date.
-- **Six interface languages** including English, Hindi, Malayalam, Tamil, French, and Japanese.
+- **Liquid-glass home-screen widgets** include compact, medium, and large month grids, an agenda, and a countdown. Compare live previews and choose a shared gallery background under Settings > Add widget.
+- **Optional weather and moon phases** appear in the calendar. Day and Week can show cached daily high temperatures from Open-Meteo for a city selected by country and state or region. Both location lists are searchable.
+- **Calendar visibility** lets you independently show birthdays, public holidays, festivals, and moon phases.
+- **Eight interface language options** including German and Spanish. Some newer labels fall back to English.
 
 ### Regional coverage
 
 Choose from India, Kerala, Tamil Nadu, Delhi, Maharashtra, Odisha, Assam, West Bengal, the United States, the United Kingdom (England and Wales), Canada, Australia, Singapore, Japan, and Hong Kong. The bundled calendar includes a selected set of holidays and festivals for each location, with most movable dates covered for 2026–2027. Add secondary locations under Holiday calendars. England and Wales and Hong Kong can receive newer dates from their official feeds.
+
+- **Planning tools** include Quick Add, tasks, event templates, time zones, duplication, and conflict warnings.
 
 ## Permissions and data
 
@@ -57,3 +61,7 @@ The APK is generated at `build\Pixel-Calender.apk`.
 ## License
 
 Pixel Calender is licensed under the [Apache License 2.0](LICENSE).
+
+### Weather location data
+
+The offline weather picker uses GeoNames cities15000. Pixel Calender retains the city name, country and region codes, coordinates, and population. The dataset is available under the Creative Commons Attribution 4.0 license. [GeoNames data](https://www.geonames.org/export/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

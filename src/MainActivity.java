@@ -24,6 +24,9 @@ public final class MainActivity extends Activity {
     private Map<LocalDate,List<CalendarData.Holiday>> holidays;
     private Map<LocalDate,List<CalendarData.LinkedItem>> linked;
     private List<CalendarData.Entry> entries;
+    private List<Organizer.Task> tasks;
+    private ZoneId lastRenderedZone;
+    private WeatherPlaces weatherPlaces;
     private Runnable afterCalendarPermission;
 
     @Override public void onCreate(Bundle saved) {
@@ -57,7 +60,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (data.prefs.contains("region")) refreshHolidays(false);
+        if (lastRenderedZone != null && !ZoneId.systemDefault().equals(lastRenderedZone)) render();
+        if (data.prefs.contains("region")) {
+            refreshHolidays(false);
+            if (data.prefs.getBoolean("weatherEnabled", false)) refreshWeather(data.prefs.getString("weatherCity", ""), false);
+        }
     }
 
     private void refreshHolidays(boolean force) {
@@ -76,7 +83,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (!page.equals("calendar") && !page.equals("welcome")) { page="calendar"; render(); }
+        if (page.startsWith("settings:")) { page="settings"; render(); }
+        else if (!page.equals("calendar") && !page.equals("welcome")) { page="calendar"; render(); }
         else super.onBackPressed();
     }
 
@@ -158,6 +166,8 @@ public final class MainActivity extends Activity {
                 case "holi": case "sakura": accent=0xffffb4df; halo=0xff943b8b; return;
                 case "onam": case "harvest": accent=0xffffdf9f; halo=0xff6b702c; return;
                 case "eid": accent=0xffa3f2d0; halo=0xff237262; return;
+                case "bathukamma": accent=0xffffb9dd; halo=0xff8b5379; return;
+                case "bonalu": accent=0xffffc8a1; halo=0xff974145; return;
                 case "durga": accent=0xffffb9a8; halo=0xff963e46; return;
                 case "rath": accent=0xffffbf94; halo=0xff9d5935; return;
                 case "bihu": accent=0xffd8eca2; halo=0xff486c38; return;
@@ -171,6 +181,7 @@ public final class MainActivity extends Activity {
     }
 
     private void render() {
+        lastRenderedZone = ZoneId.systemDefault();
         LocalDate start=selected, end=selected;
         if (mode==1) {
             start=selected.minusDays(selected.getDayOfWeek().getValue()%7);
@@ -186,6 +197,7 @@ public final class MainActivity extends Activity {
         if (start.getYear()!=end.getYear()) holidays.putAll(data.displayedHolidays(end.getYear()));
         linked=page.equals("calendar")?data.linked(start,end):Collections.emptyMap();
         entries=data.entries();
+        tasks=new Organizer(data).tasks();
         entries.removeIf(entry -> !data.visible(entry));
         entries.sort(Comparator.comparing((CalendarData.Entry item)->!item.allDay).thenComparing(item->item.time));
         palette();
@@ -224,8 +236,10 @@ public final class MainActivity extends Activity {
         setContentView(root);
         if (page.equals("welcome")) welcome();
         else if (page.equals("settings")) settings();
+        else if (page.startsWith("settings:")) settingsSection(page.substring(9));
         else if (page.equals("search")) searchPage();
         else if (page.equals("upcoming")) upcoming();
+        else if (page.equals("tasks")) taskPage();
         else calendar(start);
     }
 
@@ -289,6 +303,7 @@ public final class MainActivity extends Activity {
         LinearLayout tools = row();
         weight(tools, pill(t("Search"), false, () -> { page = "search"; render(); }), 0);
         weight(tools, pill(t("Upcoming"), false, () -> { page = "upcoming"; render(); }), 6);
+        weight(tools, pill(t("Tasks"), false, () -> { page = "tasks"; render(); }), 6);
         add(body, tools, 8);
         LinearLayout board=mode==2?new SwipeMonth():column(), period=row();
         board.setBackground(glass(false,30));
@@ -297,7 +312,7 @@ public final class MainActivity extends Activity {
         back.setContentDescription(t("Previous"));
         next.setContentDescription(t("Next"));
         period.addView(back,dp(44),dp(44));
-        String caption=mode==3?date(selected,"yyyy"):mode==0?date(selected,"EEE, MMM d"):mode==1
+        String caption=mode==3?date(selected,"yyyy"):mode==0?date(selected,selected.getYear()==LocalDate.now().getYear()?"EEE, MMM d":"EEE, MMM d, yyyy"):mode==1
             ?date(start,"MMM d")+" \u2013 "+date(start.plusDays(6),"MMM d"):date(selected,"LLLL yyyy");
         TextView month=pill(caption,false,this::chooseYear);
         month.setTextSize(19);
@@ -308,19 +323,26 @@ public final class MainActivity extends Activity {
         period.addView(month, captionParams);
         period.addView(next,dp(44),dp(44));
         add(board,period,0);
-        if (mode==0) {
-            TextView number=label(date(selected,"dd"),74,accent,true);
-            number.setGravity(Gravity.CENTER);
-            add(board,number,9);
-        }
         if (mode==1) grid(board,start,1,selected,false);
         if (mode==2) monthGrid(board,start,false);
         if (mode==3) yearGrid(board);
+        if (mode == 0) {
+            String weather = DayExtras.weather(data, selected);
+            String moon = data.shown("Moon phases") ? DayExtras.moon(selected) + " " + t(DayExtras.moonName(selected)) : "";
+            String details = String.join("  \u00b7  ", Arrays.asList(weather, moon).stream().filter(value -> !value.isEmpty()).toArray(String[]::new));
+            if (!details.isEmpty()) {
+                TextView info = label(details, 14, MUTED, true);
+                info.setGravity(Gravity.CENTER);
+                add(board, info, 9);
+            }
+        }
         add(body,board,14);
+        String countdown = DayExtras.countdown(data, LocalDate.now());
+        if (!countdown.isEmpty()) add(body, pill(countdown, false, () -> jump(LocalDate.parse(data.prefs.getString("countdownDate", selected.toString())))), 8);
 
         LinearLayout bar=row();
-        weight(bar,label(mode==1?t("Agenda"):date(selected,"EEEE, MMM d"),19,INK,true),0);
-        bar.addView(pill("\uff0b "+t("Add event"),true,()->editor(null)));
+        weight(bar,label(mode<=1?t("Agenda"):date(selected,"EEEE, MMM d"),19,INK,true),0);
+        bar.addView(pill("\uff0b "+t("Add event"),true,this::newEventMenu));
         add(body,bar,16);
         if (mode==1) {
             for (int i=0;i<7;i++) {
@@ -482,7 +504,16 @@ public final class MainActivity extends Activity {
                     dot.setBackground(mark);
                 }
                 cell.addView(dot,dp(tiny?2:4),dp(tiny?2:4));
-                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(tiny?15:41),1);
+                String conditions = !tiny && mode == 1 ? DayExtras.weather(data, day) : "";
+                String moon = !tiny && data.shown("Moon phases") ? DayExtras.moon(day) : "";
+                for (String value : new String[]{conditions, moon}) if (!value.isEmpty()) {
+                    TextView chip = label(value, 9, MUTED, false);
+                    chip.setGravity(Gravity.CENTER);
+                    cell.addView(chip, -1, dp(13));
+                }
+                int extra = mode == 1 && data.prefs.getBoolean("weatherEnabled", false) ? 13 : 0;
+                if (!moon.isEmpty()) extra += 13;
+                LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(tiny?15:41+extra),1);
                 if (!tiny) { params.leftMargin=dp(1); params.rightMargin=dp(1); }
                 line.addView(cell,params);
                 if (!tiny||current) {
@@ -521,6 +552,7 @@ public final class MainActivity extends Activity {
 
     private boolean hasItems(LocalDate day) {
         if (holidays.containsKey(day)||linked.containsKey(day)) return true;
+        if (tasks.stream().anyMatch(task -> day.equals(task.due) && !task.done)) return true;
         for (CalendarData.Entry entry:entries) if(entry.covers(day)) return true;
         return false;
     }
@@ -565,11 +597,9 @@ public final class MainActivity extends Activity {
         LocalDateTime startOfDay = day.atStartOfDay();
         for (CalendarData.Entry entry : entries) {
             if (entry.allDay || !entry.covers(day)) continue;
-            for (long back = (entry.duration + 1439) / 1440; back >= 0; back--) {
-                LocalDate occurrence = day.minusDays(back);
-                if (!entry.occurs(occurrence)) continue;
-                long start = java.time.temporal.ChronoUnit.MINUTES.between(startOfDay, entry.start(occurrence));
-                long end = start + Math.max(entry.duration, 30);
+            for (LocalDate occurrence : entry.occurrencesOn(day)) {
+                long start = java.time.temporal.ChronoUnit.MINUTES.between(startOfDay, entry.displayStart(occurrence));
+                long end = Math.max(start + 30, java.time.temporal.ChronoUnit.MINUTES.between(startOfDay, entry.displayEnd(occurrence)));
                 if (end > 0 && start < 1440) blocks.add(new TimeBlock(entry, (int)Math.max(0,start), (int)Math.min(1440,end)));
             }
         }
@@ -593,12 +623,16 @@ public final class MainActivity extends Activity {
         LinearLayout times = column();
         for (int minute = first; minute < last; minute += 60) {
             LinearLayout line = row();
+            line.setGravity(Gravity.TOP);
             TextView time = label(data.time(LocalTime.of(minute / 60, 0)), 10, MUTED, false);
-            time.setPadding(dp(8), 0, 0, 0);
+            time.setGravity(Gravity.TOP);
+            time.setPadding(dp(8), dp(5), 0, 0);
             line.addView(time, dp(66), -1);
             View rule = new View(this);
             rule.setBackgroundColor(0x35aebeff);
-            line.addView(rule, new LinearLayout.LayoutParams(0, dp(1), 1));
+            LinearLayout.LayoutParams ruleParams = new LinearLayout.LayoutParams(0, dp(1), 1);
+            ruleParams.topMargin = dp(2);
+            line.addView(rule, ruleParams);
             times.addView(line, -1, hourHeight);
         }
         track.addView(times, new FrameLayout.LayoutParams(-1, -1));
@@ -618,7 +652,9 @@ public final class MainActivity extends Activity {
             TextView card = label(block.entry.title, 12, INK, true);
             card.setMaxLines(2);
             card.setPadding(dp(6), 0, dp(5), 0);
-            GradientDrawable background = glass(false, 13);
+            GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xee455583, 0xf12c3a65});
+            background.setCornerRadius(dp(13));
             background.setStroke(dp(1), CalendarData.CALENDAR_COLORS[block.entry.calendar]);
             card.setBackground(background);
             card.setContentDescription(block.entry.title + ", " + eventTime(block.entry, day));
@@ -639,9 +675,13 @@ public final class MainActivity extends Activity {
 
     private void agenda(LocalDate day, boolean showTimeline) {
         for (CalendarData.Holiday holiday:holidays.getOrDefault(day,Collections.emptyList())) {
-            item("\u2726",t(holiday.name),t("Holiday"),()->detail(t(holiday.name),t("Holiday"),day));
+            item("\u2726", t(holiday.name), t(holiday.festival() ? "Festival" : "Holiday"), () ->
+                glassDialog().setTitle(t(holiday.name)).setMessage(date(day,"EEEE, MMMM d, yyyy"))
+                    .setNeutralButton(t("Pin countdown"), (dialog, choice) -> editCountdown(t(holiday.name), day))
+                    .setPositiveButton(android.R.string.ok, null).show());
         }
         if (showTimeline) timeline(day);
+        for (Organizer.Task task : tasks) if (day.equals(task.due) && !task.done) taskRow(task);
         for (CalendarData.Entry entry:entries) if (entry.covers(day) && (!showTimeline || entry.allDay)) {
             String meta = eventTime(entry, day) + "  \u00b7  " + t(CalendarData.CALENDARS[entry.calendar]);
             if (!entry.location.isEmpty()) meta += "  \u00b7  " + entry.location;
@@ -655,11 +695,11 @@ public final class MainActivity extends Activity {
         }
         for (CalendarData.LinkedItem linkedItem:linked.getOrDefault(day,Collections.emptyList())) {
             String title=linkedItem.title==null?t("Calendar"):linkedItem.title;
-            String meta=linkedItem.birthday?t("Birthday"):t("Google Calendar")+"  \u00b7  "+(linkedItem.time==null?t("All day"):data.time(linkedItem.time));
+            String meta=linkedItem.birthday?t("Birthday"):(linkedItem.source.isEmpty() ? t("Google Calendar") : linkedItem.source)+"  \u00b7  "+(linkedItem.time==null?t("All day"):data.time(linkedItem.time));
             if (linkedItem.birthday) {
                 boolean saved = entries.stream().anyMatch(entry -> entry.birthday && entry.occurs(day) && entry.title.equalsIgnoreCase(title));
                 if (!saved) item("\u2726", title, meta, () -> editor(null, title, day));
-            } else item("\u25c7", title, meta, () -> googleEvent(linkedItem.eventId, day));
+            } else item("\u25c7", title, meta, linkedItem.eventId < 0 ? () -> detail(title, meta, day) : () -> googleEvent(linkedItem.eventId, day));
         }
         if (!hasItems(day)) item("\u25cb",t("Nothing scheduled"),"",null);
     }
@@ -682,11 +722,16 @@ public final class MainActivity extends Activity {
 
     private String eventTime(CalendarData.Entry entry, LocalDate day) {
         if (entry.allDay) return t("All day");
-        if (!entry.occurs(day)) return t("Continues");
-        String start = data.time(entry.time);
-        if (entry.duration == 0) return start;
-        LocalDateTime end = day.atTime(entry.time).plusMinutes(entry.duration);
-        return start + " \u2013 " + (end.toLocalDate().equals(day) ? "" : date(end.toLocalDate(), "MMM d") + " ") + data.time(end.toLocalTime());
+        LocalDate occurrence = occurrenceFor(entry, day);
+        LocalDateTime begins = entry.displayStart(occurrence);
+        if (!begins.toLocalDate().equals(day)) return t("Continues");
+        String local = data.time(begins.toLocalTime());
+        if (entry.duration > 0) {
+            LocalDateTime end = entry.displayEnd(occurrence);
+            local += " \u2013 " + (end.toLocalDate().equals(day) ? "" : date(end.toLocalDate(), "MMM d") + " ") + data.time(end.toLocalTime());
+        }
+        if (!entry.zoneId.isEmpty() && !entry.zone().equals(ZoneId.systemDefault())) local += "  \u00b7  " + data.time(entry.time) + " " + entry.zoneId;
+        return local;
     }
 
     private void upcoming() {
@@ -696,6 +741,12 @@ public final class MainActivity extends Activity {
         holidays = new HashMap<>(data.displayedHolidays(start.getYear()));
         if (end.getYear() != start.getYear()) holidays.putAll(data.displayedHolidays(end.getYear()));
         linked = data.linked(start, end);
+        List<Organizer.Task> overdue = new ArrayList<>();
+        for (Organizer.Task task : tasks) if (!task.done && task.due != null && task.due.isBefore(start)) overdue.add(task);
+        if (!overdue.isEmpty()) {
+            add(body, label(t("Overdue"), 14, MUTED, false), 13);
+            for (Organizer.Task task : overdue) taskRow(task);
+        }
         add(body, label(t("Next 30 days"), 14, MUTED, false), 13);
         boolean found = false;
         for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
@@ -735,7 +786,7 @@ public final class MainActivity extends Activity {
         }
         data.linked(today.minusYears(1), today.plusYears(1)).forEach((day, items) -> {
             for (CalendarData.LinkedItem linkedItem : items) {
-                if (linkedItem.title != null) publicItems.add(new Hit(day, linkedItem.title, linkedItem.birthday ? "Birthday" : "Google Calendar"));
+                if (linkedItem.title != null) publicItems.add(new Hit(day, linkedItem.title, linkedItem.birthday ? "Birthday" : linkedItem.source.isEmpty() ? "Google Calendar" : linkedItem.source));
             }
         });
         query.addTextChangedListener(new android.text.TextWatcher() {
@@ -744,16 +795,22 @@ public final class MainActivity extends Activity {
                 results.removeAllViews();
                 String key = text.toString().trim().toLowerCase(Locale.ROOT);
                 if (key.isEmpty()) return;
+                boolean taskFound = false;
+                for (Organizer.Task task : tasks) {
+                    if (!task.title.toLowerCase(Locale.ROOT).contains(key)) continue;
+                    taskFound = true;
+                    add(results, pill(task.title + "  \u00b7  " + t("Tasks"), false, () -> taskEditor(task, task.due)), 6);
+                }
                 List<Hit> matches = new ArrayList<>();
                 for (Hit hit : publicItems) if (hit.title.toLowerCase(Locale.ROOT).contains(key)) matches.add(hit);
                 for (CalendarData.Entry entry : entries) {
                     String value = entry.title + " " + entry.note + " " + entry.location + " " + entry.link;
                     if (!value.toLowerCase(Locale.ROOT).contains(key)) continue;
                     LocalDate day = entry.repeat == 0 ? entry.day : entry.nextOccurrence(System.currentTimeMillis() - 86400000L, 0);
-                    matches.add(new Hit(day == null ? entry.day : day, entry.title, entry.birthday ? "Birthday" : CalendarData.CALENDARS[entry.calendar]));
+                    matches.add(new Hit(entry.displayStart(day == null ? entry.day : day).toLocalDate(), entry.title, entry.birthday ? "Birthday" : CalendarData.CALENDARS[entry.calendar]));
                 }
                 matches.sort(Comparator.comparingLong(hit -> Math.abs(java.time.temporal.ChronoUnit.DAYS.between(today, hit.day))));
-                if (matches.isEmpty()) add(results, label(t("No results"),16,MUTED,false),10);
+                if (matches.isEmpty() && !taskFound) add(results, label(t("No results"),16,MUTED,false),10);
                 for (Hit hit : matches.subList(0, Math.min(80, matches.size()))) {
                     add(results, pill(hit.title + "  \u00b7  " + date(hit.day,"MMM d, yyyy") + "  \u00b7  " + t(hit.kind),
                         false, () -> jump(hit.day)), 6);
@@ -795,13 +852,6 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
-    private void pinMonthWidget() {
-        android.appwidget.AppWidgetManager manager = android.appwidget.AppWidgetManager.getInstance(this);
-        if (manager.isRequestPinAppWidgetSupported() &&
-            manager.requestPinAppWidget(new ComponentName(this, MonthWidget.class), null, null)) return;
-        editorError("Add Pixel Calender Month from your launcher widgets.");
-    }
-
     private void googleEvent(long eventId, LocalDate day) { syncEditor(eventId, day, null); }
 
     private void syncEditor(long eventId, LocalDate day, CalendarData.Entry local) {
@@ -839,7 +889,7 @@ public final class MainActivity extends Activity {
         EditText guestEntry = input("Guest email addresses", "", true);
         guestEntry.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         boolean allDay = existing != null ? existing.allDay : local != null && local.allDay;
-        ZoneId zone = existing != null ? existing.zone : allDay ? ZoneOffset.UTC : ZoneId.systemDefault();
+        ZoneId zone = existing != null ? existing.zone : allDay ? ZoneOffset.UTC : local != null ? local.zone() : ZoneId.systemDefault();
         LocalDateTime[] start = {existing != null ? existing.start : local != null ? local.start(day) : day.atTime(9,0)};
         LocalDateTime[] end = {existing != null ? existing.end : start[0].plusMinutes(local != null && local.duration > 0
             ? local.duration : allDay ? 1440 : 60)};
@@ -944,6 +994,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
+        if (request == 66) {
+            if (result == RESULT_OK && intent != null && intent.getData() != null) {
+                if (DayExtras.savePhoto(this, intent.getData())) { AgendaWidget.refresh(this); render(); } else saveError();
+            }
+            return;
+        }
         if (request == 34) { AgendaWidget.refresh(this); render(); return; }
         if (request < 40 || request > 43 || result != RESULT_OK || intent == null || intent.getData() == null) return;
         android.net.Uri file = intent.getData();
@@ -968,6 +1024,7 @@ public final class MainActivity extends Activity {
                 if (request == 43) {
                     if (!CalendarFile.restore(data, contents)) throw new java.io.IOException();
                     message = t("Backup restored");
+                    if (data.prefs.getBoolean("weatherEnabled", false)) refreshWeather(data.prefs.getString("weatherCity", ""), false);
                 } else {
                     CalendarFile.ImportResult imported = CalendarFile.importEvents(contents);
                     if (imported.entries.isEmpty() && imported.skipped == 0) throw new java.io.IOException();
@@ -1004,31 +1061,103 @@ public final class MainActivity extends Activity {
             }).setNegativeButton(t("Cancel"),null).show();
     }
 
-    private void settings() {
-        LinearLayout header=row();
-        TextView back=pill("\u2039",false,()->{page="calendar";render();});
-        back.setContentDescription(t("Back"));
-        header.addView(back,dp(44),dp(44));
-        weight(header,label(t("Settings"),29,INK,true),12);
-        add(body,header,4);
-        item("\u2316",t("Location"),data.region(),()->glassDialog().setTitle(t("Location"))
-            .setSingleChoiceItems(CalendarData.REGIONS,Arrays.asList(CalendarData.CODES).indexOf(data.code()),(dialog,index)->{
-                data.prefs.edit().putString("region",CalendarData.CODES[index]).apply();
-                refreshHolidays(false);
-                AgendaWidget.refresh(this);
-                dialog.dismiss();
-                render();
-            }).setNegativeButton(t("Cancel"),null).show());
-        item("\u25ce",t("Language"),language(),this::chooseLanguage);
-        item("\u25f7",t("Notifications"),t(notifications()?"On":"Off"),this::notificationPrompt);
-        item("\u25c7", t("Calendars"), t("Personal, work, and family"), this::chooseCalendars);
-        item("\u2726", t("Holiday calendars"), t("Show holidays from additional locations"), this::chooseHolidayRegions);
-        item("\u21c4", t("Calendar files"), t("Import, export, and backups"), this::fileMenu);
-        item("\u25a6", t("Add month widget"), t("Month grid with tappable dates"), this::pinMonthWidget);
-        if (data.prefs.getBoolean("google", false)) item("\u002b", t("Add to Google Calendar"), t("Choose a calendar and invite guests"), () -> googleEvent(-1, selected));
-        integration("\u25c7","google","Google Calendar","Read events already synced to this phone.",Manifest.permission.READ_CALENDAR,2);
-        integration("\u2726","contacts","Contact birthdays","Show birthdays from this phone\u2019s contacts.",Manifest.permission.READ_CONTACTS,3);
+    private void openSettingsPage(String section) {
+        page = "settings:" + section;
+        render();
     }
+
+    private void settingsHeader(String title, boolean root) {
+        LinearLayout header = row();
+        TextView back = pill("\u2039", false, () -> {
+            page = root ? "calendar" : "settings";
+            render();
+        });
+        back.setContentDescription(t("Back"));
+        header.addView(back, dp(44), dp(44));
+        weight(header, label(t(title), 27, INK, true), 12);
+        add(body, header, 4);
+    }
+
+    private void settings() {
+        settingsHeader("Settings", true);
+        item("\u25a6", t("Calendar and display"), t("Region, language, calendars, and visibility"),
+            () -> openSettingsPage("Calendar and display"));
+        item("\u2600", t("Weather and countdown"), t("Forecast location and pinned date"),
+            () -> openSettingsPage("Weather and countdown"));
+        item("\u25a3", t("Add widget"), t("Live previews and background"),
+            () -> openSettingsPage("Add widget"));
+        item("\u21c4", t("Accounts and data"), t("Notifications, connected accounts, and backups"),
+            () -> openSettingsPage("Accounts and data"));
+    }
+
+    private void settingsSection(String section) {
+        settingsHeader(section, false);
+        if (section.equals("Add widget")) {
+            widgets();
+        } else if (section.equals("Calendar and display")) {
+            item("\u2316",t("Location"),data.region(),()->glassDialog().setTitle(t("Location"))
+                .setSingleChoiceItems(CalendarData.REGIONS,Arrays.asList(CalendarData.CODES).indexOf(data.code()),(dialog,index)->{
+                    data.prefs.edit().putString("region",CalendarData.CODES[index]).apply();
+                    refreshHolidays(false);
+                    AgendaWidget.refresh(this);
+                    dialog.dismiss();
+                    render();
+                }).setNegativeButton(t("Cancel"),null).show());
+            item("\u25ce",t("Language"),language(),this::chooseLanguage);
+            item("\u25c7", t("Calendars"), t("Personal, work, and family"), this::chooseCalendars);
+            item("\u2726", t("Holiday calendars"), t("Show holidays from additional locations"), this::chooseHolidayRegions);
+            item("\u25ce", t("Calendar visibility"), t("Birthdays, public holidays, festivals, and moon phases"), this::setVisibleCategories);
+        } else if (section.equals("Weather and countdown")) {
+            item("\u2600", t("Weather"), data.prefs.getBoolean("weatherEnabled",false) ? data.prefs.getString("weatherCity","") : t("Off"), this::editWeather);
+            item("\u25f7", t("Countdown"), DayExtras.countdown(data, LocalDate.now()),
+                () -> editCountdown(data.prefs.getString("countdownTitle",""), LocalDate.parse(data.prefs.getString("countdownDate", selected.toString()))));
+        } else {
+            item("\u25f7",t("Notifications"),t(notifications()?"On":"Off"),this::notificationPrompt);
+            integration("\u25c7","google","Google Calendar","Read events already synced to this phone.",Manifest.permission.READ_CALENDAR,2);
+            if (data.prefs.getBoolean("google", false)) item("\u002b", t("Add to Google Calendar"), t("Choose a calendar and invite guests"), () -> googleEvent(-1, selected));
+            integration("\u2726","contacts","Contact birthdays","Show birthdays from this phone’s contacts.",Manifest.permission.READ_CONTACTS,3);
+            item("\u21c4", t("Calendar files"), t("Import, export, and backups"), this::fileMenu);
+        }
+    }
+
+    private void widgets() {
+        item("\u25a3", t("Widget background"),
+            DayExtras.photo(this).exists() ? t("Gallery photo selected") : t("Default glass background"), this::widgetPhoto);
+        android.widget.RemoteViews month = MonthWidget.preview(this);
+        widgetPreview("Compact month", "3 × 3", MonthWidget.Small.class, month, 172, 156);
+        widgetPreview("Medium month", "4 × 3", MonthWidget.class, month, 227, 168);
+        widgetPreview("Large month", "5 × 4", MonthWidget.Large.class, month, 286, 220);
+        widgetPreview("Countdown", "3 × 1", CountdownWidget.class, CountdownWidget.preview(this), 186, 64);
+        widgetPreview("Agenda", "4 × 2", AgendaWidget.class, AgendaWidget.preview(this), 227, 108);
+    }
+
+    private void widgetPreview(String title, String size, Class<?> provider, android.widget.RemoteViews remote, int width, int height) {
+        LinearLayout card = column();
+        card.setBackground(glass(false, 22));
+        card.setPadding(dp(12), dp(9), dp(12), dp(11));
+        LinearLayout header = row();
+        weight(header, label(t(title) + "  ·  " + size, 15, INK, true), 0);
+        header.addView(pill(t("Add"), true, () -> {
+            android.appwidget.AppWidgetManager manager = android.appwidget.AppWidgetManager.getInstance(this);
+            if (!manager.isRequestPinAppWidgetSupported() ||
+                !manager.requestPinAppWidget(new ComponentName(this, provider), null, null))
+                editorError("Add Pixel Calender through your launcher widgets.");
+        }));
+        add(card, header, 0);
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(remote.apply(this, frame), new FrameLayout.LayoutParams(-1, -1));
+        frame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        View cover = new View(this);
+        cover.setClickable(true);
+        frame.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            Math.min(dp(width), getResources().getDisplayMetrics().widthPixels - dp(62)), dp(height));
+        params.topMargin = dp(8);
+        params.gravity = Gravity.CENTER_HORIZONTAL;
+        card.addView(frame, params);
+        add(body, card, 9);
+    }
+
 
     private void integration(String icon,String key,String title,String detail,String permission,int request) {
         boolean enabled=data.prefs.getBoolean(key,false)&&data.allowed(permission);
@@ -1076,6 +1205,395 @@ public final class MainActivity extends Activity {
         else render();
     }
 
+    private void newEventMenu() {
+        String[] actions = {"New event", "Quick Add", "From template", "New task"};
+        glassDialog().setTitle(t("Add event")).setItems(Arrays.stream(actions).map(this::t).toArray(String[]::new),
+            (dialog, index) -> {
+                if (index == 0) editor(null);
+                if (index == 1) quickAdd();
+                if (index == 2) chooseTemplate();
+                if (index == 3) taskEditor(null, selected);
+            }).setNegativeButton(t("Cancel"), null).show();
+    }
+
+    private void quickAdd() {
+        LinearLayout panel = column();
+        panel.setPadding(dp(16), dp(8), dp(16), dp(10));
+        EditText input = input("Dentist tomorrow at 4 PM", "", false);
+        add(panel, input, 0);
+        AlertDialog dialog = glassDialog().setTitle(t("Quick Add")).setView(panel)
+            .setNegativeButton(t("Cancel"), null).setPositiveButton(t("Preview"), null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                String line = input.getText().toString().trim();
+                if (line.isEmpty()) { input.setError(t("Enter an event title.")); return; }
+                CalendarData.Entry event = QuickEntry.parse(line, LocalDate.now(), selected);
+                dialog.dismiss();
+                editor(null, null, event.day, 0, event);
+            } catch (IllegalArgumentException | DateTimeException | ArithmeticException invalid) {
+                input.setError(t("Try a date, a time, and a supported reminder interval."));
+            }
+        });
+    }
+
+    private void taskPage() {
+        subheading("Tasks");
+        add(body, pill(t("New task"), true, () -> taskEditor(null, null)), 12);
+        if (tasks.isEmpty()) item("\u25cb", t("No tasks"), "", null);
+        for (Organizer.Task task : tasks) taskRow(task);
+    }
+
+    private void taskRow(Organizer.Task task) {
+        LinearLayout row = row();
+        row.setPadding(dp(8), dp(5), dp(8), dp(5));
+        row.setBackground(glass(false, 20));
+        CheckBox done = new CheckBox(this);
+        done.setContentDescription(task.title + ", " + t("Mark complete"));
+        done.setChecked(task.done);
+        done.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));
+        row.addView(done, dp(43), dp(46));
+        LinearLayout content = column();
+        TextView name = label(task.title, 15, INK, true);
+        if (task.done) name.setPaintFlags(name.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+        add(content, name, 0);
+        String due = task.due == null ? t("No due date") : date(task.due, "EEE, MMM d");
+        if (!task.done && task.due != null && task.due.isBefore(LocalDate.now())) due = t("Overdue") + "  \u00b7  " + due;
+        add(content, label(due, 12, MUTED, false), 4);
+        content.setOnClickListener(view -> taskEditor(task, task.due));
+        weight(row, content, 0);
+        done.setOnCheckedChangeListener((button, active) -> {
+            if (new Organizer(data).task(new Organizer.Task(task.id, task.title, task.due, active), false)) render();
+            else saveError();
+        });
+        add(body, row, 7);
+    }
+
+    private void taskEditor(Organizer.Task task, LocalDate initialDate) {
+        LinearLayout panel = column();
+        panel.setPadding(dp(16), dp(8), dp(16), dp(10));
+        EditText title = input("Title", task == null ? "" : task.title, true);
+        add(panel, title, 0);
+        LocalDate[] due = {initialDate};
+        TextView dateButton = pill("", false, () -> {});
+        Runnable update = () -> dateButton.setText(due[0] == null ? t("No due date") : date(due[0], "EEE, MMM d, yyyy"));
+        dateButton.setOnClickListener(view -> glassDialog().setTitle(t("Due date"))
+            .setItems(new String[]{t("Choose date"), t("Today"), t("Tomorrow"), t("No due date")}, (dialog, index) -> {
+                if (index == 0) chooseDate(due[0] == null ? LocalDate.now() : due[0], value -> { due[0] = value; update.run(); });
+                else { due[0] = index == 3 ? null : LocalDate.now().plusDays(index - 1); update.run(); }
+            }).show());
+        update.run();
+        add(panel, dateButton, 8);
+        AlertDialog.Builder builder = glassDialog().setTitle(t(task == null ? "New task" : "Edit task")).setView(panel)
+            .setNegativeButton(t("Cancel"), null).setPositiveButton(t("Save"), null);
+        if (task != null) builder.setNeutralButton(t("Delete"), (dialog, which) -> {
+            if (new Organizer(data).task(task, true)) render(); else saveError();
+        });
+        AlertDialog dialog = builder.create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String name = title.getText().toString().trim();
+            if (name.isEmpty()) { title.setError(t("Title")); return; }
+            Organizer.Task value = new Organizer.Task(task == null ? UUID.randomUUID().toString() : task.id, name, due[0], task != null && task.done);
+            if (!new Organizer(data).task(value, false)) { saveError(); return; }
+            dialog.dismiss();
+            render();
+        });
+    }
+
+    private void saveTemplate(CalendarData.Entry entry) {
+        LinearLayout panel = column();
+        panel.setPadding(dp(16), dp(8), dp(16), dp(10));
+        EditText name = input("Template name", entry.title, true);
+        add(panel, name, 0);
+        AlertDialog dialog = glassDialog().setTitle(t("Save as template")).setView(panel)
+            .setNegativeButton(t("Cancel"), null).setPositiveButton(t("Save"), null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String title = name.getText().toString().trim();
+            if (title.isEmpty()) { name.setError(t("Template name")); return; }
+            CalendarData.Entry template = new CalendarData.Entry(UUID.randomUUID().toString(), title, entry.note, entry.day,
+                entry.time, 0, entry.alerts, entry.allDay, false, entry.duration, entry.location, entry.link, entry.calendar,
+                null, Collections.emptySet(), entry.zoneId);
+            if (!new Organizer(data).template(template, false)) { saveError(); return; }
+            dialog.dismiss();
+        });
+    }
+
+    private void chooseTemplate() {
+        Organizer organizer = new Organizer(data);
+        List<CalendarData.Entry> templates = organizer.templates();
+        if (templates.isEmpty()) { editorError("Save an existing event as a template to reuse it here."); return; }
+        glassDialog().setTitle(t("Event templates")).setItems(templates.stream().map(entry -> entry.title).toArray(String[]::new),
+            (dialog, index) -> {
+                CalendarData.Entry entry = templates.get(index);
+                glassDialog().setTitle(entry.title).setItems(new String[]{t("Use template"), t("Delete template")}, (selection, action) -> {
+                    if (action == 0) editor(null, null, selected, 0, entry.duplicate(selected));
+                    else if (!organizer.template(entry, true)) saveError();
+                }).show();
+            }).setNegativeButton(t("Cancel"), null).show();
+    }
+
+    private String zoneCaption(String zone) {
+        return t("Time zone") + "  \u00b7  " + (zone.isEmpty() ? t("Device time zone") : zone);
+    }
+
+    private void chooseZone(String[] zone, TextView button) {
+        LinearLayout panel = column();
+        panel.setPadding(dp(16), dp(8), dp(16), dp(10));
+        EditText query = input("Search cities or zones", "", true);
+        add(panel, query, 0);
+        ListView list = new ListView(this);
+        panel.addView(list, -1, dp(235));
+        List<String> zones = new ArrayList<>(ZoneId.getAvailableZoneIds());
+        Collections.sort(zones);
+        String device = t("Device time zone");
+        AlertDialog dialog = glassDialog().setTitle(t("Time zone")).setView(panel).setNegativeButton(t("Cancel"), null).create();
+        List<String> visible = new ArrayList<>();
+        Runnable filter = () -> {
+            String search = query.getText().toString().trim().toLowerCase(Locale.ROOT).replace(' ', '_');
+            visible.clear();
+            if (search.isEmpty()) {
+                visible.add(device);
+                visible.addAll(new LinkedHashSet<>(Arrays.asList(ZoneId.systemDefault().getId(), "UTC", "Asia/Kolkata",
+                    "America/New_York", "America/Los_Angeles", "Europe/London", "Asia/Singapore", "Asia/Tokyo")));
+            }
+            for (String name : zones) {
+                if (visible.size() >= 60) break;
+                if (name.toLowerCase(Locale.ROOT).contains(search) && !visible.contains(name)) visible.add(name);
+            }
+            list.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new ArrayList<>(visible)) {
+                @Override public View getView(int index, View reusable, ViewGroup parent) {
+                    TextView value = reusable instanceof TextView ? (TextView) reusable : label("", 15, INK, false);
+                    value.setText(getItem(index));
+                    value.setMinHeight(dp(43));
+                    value.setPadding(dp(7), dp(4), dp(7), dp(4));
+                    return value;
+                }
+            });
+        };
+        query.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { filter.run(); }
+            @Override public void afterTextChanged(android.text.Editable text) {}
+        });
+        list.setOnItemClickListener((parent, view, index, id) -> {
+            zone[0] = visible.get(index).equals(device) ? "" : visible.get(index);
+            button.setText(zoneCaption(zone[0]));
+            dialog.dismiss();
+        });
+        filter.run();
+        dialog.show();
+    }
+
+    private LocalDate occurrenceFor(CalendarData.Entry entry, LocalDate day) {
+        List<LocalDate> occurrences = entry.occurrencesOn(day);
+        for (LocalDate occurrence : occurrences) if (entry.displayStart(occurrence).toLocalDate().equals(day)) return occurrence;
+        return occurrences.isEmpty() ? entry.day : occurrences.get(occurrences.size() - 1);
+    }
+
+    private void warnConflicts(CalendarData.Entry draft, CalendarData.Entry old, Runnable save) {
+        if (draft.allDay || draft.duration == 0) { save.run(); return; }
+        LocalDate occurrence = draft.repeat == 0 ? draft.day : draft.nextOccurrence(System.currentTimeMillis() - 86400000L, 0);
+        if (occurrence == null) { save.run(); return; }
+        LocalDateTime start = draft.displayStart(occurrence), end = draft.displayEnd(occurrence);
+        LocalDate first = start.toLocalDate(), last = end.toLocalDate();
+        List<CalendarData.Entry> existing = data.entries();
+        if (old != null) existing.removeIf(entry -> entry.id.equals(old.id));
+        Set<String> overlaps = new LinkedHashSet<>();
+        for (CalendarData.Entry entry : existing) {
+            if (entry.allDay) continue;
+            for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+                for (LocalDate other : entry.occurrencesOn(day)) {
+                    LocalDateTime begins = entry.displayStart(other), ends = entry.displayEnd(other);
+                    if (begins.isBefore(end) && ends.isAfter(start)) overlaps.add(entry.title + "  \u00b7  " + t(CalendarData.CALENDARS[entry.calendar]));
+                }
+            }
+        }
+        data.linked(first, last).values().forEach(items -> {
+            for (CalendarData.LinkedItem event : items) {
+                if (!event.allDay && event.begin != null && event.end != null &&
+                    event.begin.isBefore(end) && event.end.isAfter(start)) overlaps.add((event.title == null ? t("Event") : event.title) +
+                        "  \u00b7  " + (event.source.isEmpty() ? t("Google Calendar") : event.source));
+            }
+        });
+        if (overlaps.isEmpty()) save.run();
+        else glassDialog().setTitle(t("Overlapping events")).setMessage(String.join("\n", overlaps))
+            .setNegativeButton(t("Back"), null).setPositiveButton(t("Save anyway"), (dialog, which) -> save.run()).show();
+    }
+
+    private void setVisibleCategories() {
+        String[] keys = {"Birthdays", "Public holidays", "Festivals", "Moon phases"};
+        boolean[] selected = new boolean[keys.length];
+        for (int i = 0; i < keys.length; i++) selected[i] = data.shown(keys[i]);
+        glassDialog().setTitle(t("Calendar visibility")).setMultiChoiceItems(Arrays.stream(keys).map(this::t).toArray(String[]::new),
+            selected, (dialog, index, checked) -> selected[index] = checked)
+            .setNegativeButton(t("Cancel"), null).setPositiveButton(t("Save"), (dialog, button) -> {
+                SharedPreferences.Editor edit = data.prefs.edit();
+                for (int i = 0; i < keys.length; i++) edit.putBoolean("show." + keys[i], selected[i]);
+                edit.apply();
+                AgendaWidget.refresh(this);
+                render();
+            }).show();
+    }
+
+    private void refreshWeather(String city, boolean force) {
+        DayExtras.weatherRefresh(data, city, force, success -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (force && !success) editorError("Could not load weather. Check the city and connection.");
+            if (success && (page.startsWith("settings") || page.equals("calendar"))) render();
+        }));
+    }
+
+    private void editWeather() {
+        WeatherPlaces places;
+        try {
+            if (weatherPlaces == null) weatherPlaces = new WeatherPlaces(getApplicationContext());
+            places = weatherPlaces;
+        } catch (java.io.IOException missing) {
+            editorError("Weather locations are unavailable.");
+            return;
+        }
+        Locale locale = data.locale();
+        List<String> codes = places.codes(locale);
+        String[] countries = codes.stream().map(code -> WeatherPlaces.country(code, locale)).toArray(String[]::new);
+        searchableWeatherList(t("Choose weather country"), "Search countries", countries,
+            index -> chooseWeatherRegion(places, codes.get(index), countries[index]), "Turn off", () -> {
+                data.prefs.edit().putBoolean("weatherEnabled", false).apply();
+                render();
+            });
+    }
+
+    private void chooseWeatherRegion(WeatherPlaces places, String code, String country) {
+        Map<String, List<WeatherPlaces.City>> groups = new TreeMap<>(java.text.Collator.getInstance(data.locale()));
+        for (WeatherPlaces.City city : places.countries.get(code)) {
+            String region = places.region(code, city.subdivision);
+            groups.computeIfAbsent(region, key -> new ArrayList<>()).add(city);
+        }
+        String[] names = groups.keySet().toArray(new String[0]);
+        searchableWeatherList(t("Choose state or region") + "  ·  " + country, "Search states or regions", names, index -> {
+            String region = names[index];
+            chooseWeatherCity(groups.get(region), region, country, () -> chooseWeatherRegion(places, code, country));
+        }, "Back", this::editWeather);
+    }
+
+    private void searchableWeatherList(String title, String hint, String[] names,
+                                       java.util.function.IntConsumer select, String action, Runnable goBack) {
+        LinearLayout panel = column();
+        panel.setPadding(dp(16), dp(6), dp(16), 0);
+        panel.setFocusableInTouchMode(true);
+        EditText query = input(hint, "", true);
+        add(panel, query, 0);
+        ListView list = new ListView(this);
+        panel.addView(list, -1, dp(275));
+        TextView empty = label(t("No results"), 14, MUTED, false);
+        empty.setVisibility(View.GONE);
+        add(panel, empty, 4);
+
+        List<Integer> matches = new ArrayList<>();
+        String[] normalized = Arrays.stream(names).map(MainActivity::weatherSearchKey).toArray(String[]::new);
+        AlertDialog dialog = glassDialog().setTitle(title).setView(panel)
+            .setNeutralButton(t(action), (view, index) -> goBack.run()).setNegativeButton(t("Cancel"), null).create();
+        Runnable filter = () -> {
+            String key = weatherSearchKey(query.getText().toString().trim());
+            matches.clear();
+            List<String> visible = new ArrayList<>();
+            for (int index = 0; index < names.length; index++) if (normalized[index].contains(key)) {
+                matches.add(index);
+                visible.add(names[index]);
+            }
+            list.setVisibility(visible.isEmpty() ? View.GONE : View.VISIBLE);
+            empty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
+            list.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, visible) {
+                @Override public View getView(int index, View reusable, ViewGroup parent) {
+                    TextView row = reusable instanceof TextView ? (TextView) reusable : label("", 15, INK, false);
+                    row.setText(getItem(index));
+                    row.setMinHeight(dp(45));
+                    row.setPadding(dp(8), dp(4), dp(8), dp(4));
+                    return row;
+                }
+            });
+        };
+        query.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { filter.run(); }
+            @Override public void afterTextChanged(android.text.Editable text) {}
+        });
+        list.setOnItemClickListener((parent, view, index, id) -> {
+            int originalIndex = matches.get(index);
+            dialog.dismiss();
+            select.accept(originalIndex);
+        });
+        filter.run();
+        panel.requestFocus();
+        if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        dialog.show();
+    }
+
+    private static String weatherSearchKey(String value) {
+        return java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    private void chooseWeatherCity(List<WeatherPlaces.City> list, String region, String country, Runnable back) {
+        List<WeatherPlaces.City> cities = new ArrayList<>(list);
+        cities.sort(Comparator.comparingLong((WeatherPlaces.City city) -> city.population).reversed());
+        Map<String, Integer> counts = new HashMap<>();
+        for (WeatherPlaces.City city : cities) counts.put(city.name, counts.getOrDefault(city.name, 0) + 1);
+        String[] labels = cities.stream().map(city -> counts.get(city.name) == 1 ? city.name :
+            city.name + "  ·  " + city.latitude + ", " + city.longitude).toArray(String[]::new);
+        glassDialog().setTitle(region).setItems(labels, (dialog, index) -> {
+            WeatherPlaces.City city = cities.get(index);
+            String name = city.name + ", " + region + ", " + country;
+            Toast.makeText(this, t("Loading forecast"), Toast.LENGTH_SHORT).show();
+            DayExtras.weatherRefresh(data, name, city.latitude, city.longitude, true, success -> runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!success) editorError("Could not load weather. Check your connection.");
+                else render();
+            }));
+        }).setNeutralButton(t("Back"), (dialog, index) -> back.run())
+            .setNegativeButton(t("Cancel"), null).show();
+    }
+
+
+    private void editCountdown(String title, LocalDate initialDate) {
+        LinearLayout fields = column();
+        fields.setPadding(dp(16), dp(6), dp(16), dp(8));
+        EditText name = input("Countdown name", title, true);
+        LocalDate[] date = {initialDate};
+        TextView day = pill(initialDate.toString(), false, () -> {});
+        day.setOnClickListener(view -> chooseDate(date[0], chosen -> { date[0] = chosen; day.setText(chosen.toString()); }));
+        add(fields, name, 0);
+        add(fields, day, 6);
+        AlertDialog dialog = glassDialog().setTitle(t("Pin countdown")).setView(fields).setNeutralButton(t("Remove"), (view, index) -> {
+            data.prefs.edit().remove("countdownDate").remove("countdownTitle").apply();
+            AgendaWidget.refresh(this);
+            render();
+        }).setNegativeButton(t("Cancel"), null).setPositiveButton(t("Save"), null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String text = name.getText().toString().trim();
+            if (text.isEmpty()) { name.setError(t("Countdown name")); return; }
+            data.prefs.edit().putString("countdownTitle", text).putString("countdownDate", date[0].toString()).apply();
+            dialog.dismiss();
+            AgendaWidget.refresh(this);
+            render();
+        });
+    }
+
+    private void widgetPhoto() {
+        glassDialog().setTitle(t("Widget background")).setItems(new String[]{t("Choose photo"), t("Use default background")}, (dialog, index) -> {
+            if (index == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("image/*"), 66);
+            else {
+                if (DayExtras.photo(this).exists() && !DayExtras.photo(this).delete()) { saveError(); return; }
+                AgendaWidget.refresh(this);
+                render();
+            }
+        }).show();
+    }
+
+
     private void chooseDate(LocalDate date, java.util.function.Consumer<LocalDate> change) {
         new DatePickerDialog(this, R.style.GlassDialog, (picker, year, month, day) -> change.accept(LocalDate.of(year, month + 1, day)),
             date.getYear(), date.getMonthValue() - 1, date.getDayOfMonth()).show();
@@ -1086,22 +1604,29 @@ public final class MainActivity extends Activity {
     }
 
     private void eventActions(CalendarData.Entry entry, LocalDate day) {
-        boolean occurrence = entry.occurs(day);
+        LocalDate occurrenceDate = occurrenceFor(entry, day);
+        boolean occurrence = entry.displayStart(occurrenceDate).toLocalDate().equals(day);
         List<String> labels = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
         if (entry.repeat > 0 && occurrence) {
             labels.add(t("This occurrence"));
-            actions.add(() -> editor(entry, null, day, 1));
-            if (day.isAfter(entry.day)) {
+            actions.add(() -> editor(entry, null, occurrenceDate, 1));
+            if (occurrenceDate.isAfter(entry.day)) {
                 labels.add(t("This and following"));
-                actions.add(() -> editor(entry, null, day, 2));
+                actions.add(() -> editor(entry, null, occurrenceDate, 2));
             }
         }
         labels.add(t(entry.repeat > 0 ? "Entire series" : "Edit event"));
         actions.add(() -> editor(entry));
+        labels.add(t("Pin countdown"));
+        actions.add(() -> editCountdown(entry.title, day));
+        labels.add(t("Duplicate"));
+        actions.add(() -> editor(null, null, occurrenceDate, 0, entry.duplicate(occurrenceDate)));
+        labels.add(t("Save as template"));
+        actions.add(() -> saveTemplate(entry));
         if (data.prefs.getBoolean("google", false)) {
             labels.add(t("Copy to Google Calendar"));
-            actions.add(() -> syncEditor(-1, day, entry));
+            actions.add(() -> syncEditor(-1, occurrenceDate, entry));
         }
         if (entry.link.startsWith("https://") || entry.link.startsWith("http://")) {
             labels.add(t("Open meeting link"));
@@ -1141,26 +1666,32 @@ public final class MainActivity extends Activity {
     }
 
     private void editor(CalendarData.Entry old, String contactName, LocalDate initialDay, int scope) {
+        editor(old, contactName, initialDay, scope, null);
+    }
+
+    private void editor(CalendarData.Entry old, String contactName, LocalDate initialDay, int scope, CalendarData.Entry preset) {
+        CalendarData.Entry defaults = old == null ? preset : old;
+        String[] zone = {defaults == null ? "" : defaults.zoneId};
         boolean fromContact = contactName != null;
-        LocalDate[] day={old==null || scope != 0 ? initialDay : old.day};
+        LocalDate[] day={preset != null ? preset.day : old==null || scope != 0 ? initialDay : old.day};
         LocalTime now = LocalTime.now();
         LocalTime suggested = now.plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.HOURS);
         if (initialDay.equals(LocalDate.now()) && suggested.isBefore(now)) suggested = LocalTime.of(23, 59);
-        LocalTime[] time = {old != null ? old.time : fromContact ? LocalTime.of(9, 0) : suggested};
+        LocalTime[] time = {defaults != null ? defaults.time : fromContact ? LocalTime.of(9, 0) : suggested};
         int[] repeat={old==null || scope == 1 ? 0 : old.repeat};
-        int[] calendar = {old == null ? 0 : old.calendar};
+        int[] calendar = {defaults == null ? 0 : defaults.calendar};
         LocalDate[] until = {old == null || scope == 1 ? null : old.until};
         LocalDate[] endDay = {null};
         LocalTime[] endTime = {null};
-        int[] alerts = {old == null || old.alerts == 0 ? CalendarData.AT_TIME : old.alerts};
+        int[] alerts = {defaults == null || defaults.alerts == 0 ? CalendarData.AT_TIME : defaults.alerts};
         LinearLayout fields=column();
         fields.setPadding(dp(16),dp(6),dp(16),dp(15));
-        EditText title=input("Title",old==null?(fromContact?contactName:""):old.title,true);
-        EditText notes=input("Notes",old==null?"":old.note,false);
+        EditText title=input("Title",defaults==null?(fromContact?contactName:""):defaults.title,true);
+        EditText notes=input("Notes",defaults==null?"":defaults.note,false);
         add(fields,title,0);
         add(fields,notes,5);
-        EditText location = input("Event location", old == null ? "" : old.location, true);
-        EditText link = input("Meeting link", old == null ? "" : old.link, true);
+        EditText location = input("Event location", defaults == null ? "" : defaults.location, true);
+        EditText link = input("Meeting link", defaults == null ? "" : defaults.link, true);
         TextView group = pill(t(CalendarData.CALENDARS[calendar[0]]), false, () -> {});
         group.setOnClickListener(view -> glassDialog().setTitle(t("Calendars"))
             .setSingleChoiceItems(Arrays.stream(CalendarData.CALENDARS).map(this::t).toArray(String[]::new), calendar[0], (dialog, index) -> {
@@ -1170,8 +1701,8 @@ public final class MainActivity extends Activity {
             }).setNegativeButton(t("Cancel"), null).show());
         Switch birthday = toggle("Birthday", fromContact || (old != null && old.birthday));
         add(fields, birthday, 5);
-        Switch allDay=toggle("All day",old!=null&&old.allDay);
-        Switch reminder=toggle("Send a notification",old!=null&&old.reminder);
+        Switch allDay=toggle("All day",defaults!=null&&defaults.allDay);
+        Switch reminder=toggle("Send a notification",defaults!=null&&defaults.reminder);
         add(fields,allDay,4);
 
         LinearLayout when=row();
@@ -1187,7 +1718,7 @@ public final class MainActivity extends Activity {
         timeParams.setMarginStart(dp(8));
         when.addView(timeButton,timeParams);
         add(fields,when,6);
-        long initialDuration = old == null ? 60 : old.duration;
+        long initialDuration = defaults == null ? 60 : defaults.duration;
         TextView end = pill("", false, () -> {});
         Runnable updateEnd = () -> end.setText(t("End") + "  \u00b7  " +
             (endDay[0] == null ? t("Automatic") : date(endDay[0], "MMM d") +
@@ -1210,6 +1741,9 @@ public final class MainActivity extends Activity {
         });
         updateEnd.run();
         add(fields, end, 5);
+        TextView zoneButton = pill(zoneCaption(zone[0]), false, () -> {});
+        zoneButton.setOnClickListener(view -> chooseZone(zone, zoneButton));
+        add(fields, zoneButton, 5);
         add(fields,reminder,6);
         TextView alertButton = pill(alertSummary(alerts[0]), false, () -> {});
         alertButton.setOnClickListener(view -> chooseAlerts(alerts, alertButton));
@@ -1244,6 +1778,7 @@ public final class MainActivity extends Activity {
             allDay.setVisibility(birthdayMode ? View.GONE : View.VISIBLE);
             repeatButton.setVisibility(birthdayMode || scope == 1 ? View.GONE : View.VISIBLE);
             end.setVisibility(birthdayMode ? View.GONE : View.VISIBLE);
+            zoneButton.setVisibility(birthdayMode || allDay.isChecked() ? View.GONE : View.VISIBLE);
             repeatEnd.setVisibility(birthdayMode || scope == 1 ? View.GONE : View.VISIBLE);
             alertButton.setVisibility(hasReminder ? View.VISIBLE : View.GONE);
             timeButton.setVisibility((birthdayMode || allDay.isChecked()) && !hasReminder ? View.GONE : View.VISIBLE);
@@ -1282,20 +1817,23 @@ public final class MainActivity extends Activity {
             Set<LocalDate> exceptions = old != null && scope != 1 ? old.skipped : Collections.emptySet();
             CalendarData.Entry entry = new CalendarData.Entry(id, name, notes.getText().toString().trim(), day[0], time[0], frequency,
                 reminder.isChecked() ? alerts[0] : 0, isAllDay, isBirthday, duration, location.getText().toString().trim(),
-                link.getText().toString().trim(), calendar[0], limit, exceptions);
+                link.getText().toString().trim(), calendar[0], limit, exceptions, zone[0]);
             if (entry.reminder&&entry.next(System.currentTimeMillis())<0&&
-                (old==null||!old.reminder||!old.day.equals(entry.day)||!old.time.equals(entry.time)||old.alerts!=entry.alerts||old.repeat!=entry.repeat)) {
+                (old==null||!old.reminder||!old.day.equals(entry.day)||!old.time.equals(entry.time)||old.alerts!=entry.alerts||old.repeat!=entry.repeat||!old.zoneId.equals(entry.zoneId))) {
                 glassDialog().setTitle(t("Past reminder")).setMessage(t("Choose a future reminder time."))
                     .setPositiveButton(android.R.string.ok,null).show();
                 return;
             }
-            boolean saved = old == null || scope == 0 ? data.change(entry, false)
-                : data.change(Arrays.asList(restrict(old, initialDay, scope), entry), Collections.emptySet());
-            if (!saved) { saveError();return; }
-            if (old==null||!old.day.equals(entry.day)) selected=entry.day;
-            dialog.dismiss();
-            render();
-            if (entry.reminder&&!notifications()) notificationPrompt();
+            Runnable save = () -> {
+                boolean saved = old == null || scope == 0 ? data.change(entry, false)
+                    : data.change(Arrays.asList(restrict(old, initialDay, scope), entry), Collections.emptySet());
+                if (!saved) { saveError(); return; }
+                selected = entry.displayStart(entry.day).toLocalDate();
+                dialog.dismiss();
+                render();
+                if (entry.reminder && !notifications()) notificationPrompt();
+            };
+            warnConflicts(entry, old, save);
         });
     }
 

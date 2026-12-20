@@ -13,14 +13,22 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
-public final class MonthWidget extends AppWidgetProvider {
+public class MonthWidget extends AppWidgetProvider {
+    public static final class Small extends MonthWidget {}
+    public static final class Large extends MonthWidget {}
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, MonthWidget.class));
-        if (ids.length > 0) new MonthWidget().onUpdate(context, manager, ids);
+        for (MonthWidget widget : new MonthWidget[]{new Small(), new MonthWidget(), new Large()}) {
+            int[] ids = manager.getAppWidgetIds(new ComponentName(context, widget.getClass()));
+            if (ids.length > 0) widget.onUpdate(context, manager, ids);
+        }
     }
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        manager.updateAppWidget(ids, preview(context));
+    }
+
+    static RemoteViews preview(Context context) {
         CalendarData data = new CalendarData(context);
         LocalDate today = LocalDate.now();
         LocalDate first = today.withDayOfMonth(1);
@@ -30,6 +38,8 @@ public final class MonthWidget extends AppWidgetProvider {
         Map<LocalDate, List<CalendarData.Holiday>> holidays = data.displayedHolidays(today.getYear());
         List<CalendarData.Entry> entries = data.entries();
         entries.removeIf(entry -> !data.visible(entry));
+        java.util.Set<LocalDate> due = new java.util.HashSet<>();
+        for (Organizer.Task task : new Organizer(data).tasks()) if (!task.done && task.due != null) due.add(task.due);
         RemoteViews layout = view(context, R.layout.month_widget);
         layout.setTextViewText(R.id.month_heading, today.format(DateTimeFormatter.ofPattern("LLLL yyyy", data.locale())));
         layout.setOnClickPendingIntent(R.id.month_heading, open(context, today));
@@ -50,7 +60,7 @@ public final class MonthWidget extends AppWidgetProvider {
                 RemoteViews cell = view(context, R.layout.month_widget_cell);
                 boolean inMonth = !day.isBefore(first) && !day.isAfter(last);
                 if (inMonth) {
-                    boolean event = linked.containsKey(day) || holidays.containsKey(day) || entries.stream().anyMatch(entry -> entry.covers(day));
+                    boolean event = due.contains(day) || linked.containsKey(day) || holidays.containsKey(day) || entries.stream().anyMatch(entry -> entry.covers(day));
                     cell.setTextViewText(R.id.month_day, day.getDayOfMonth() + (event ? "·" : ""));
                     cell.setContentDescription(R.id.month_day, day.toString());
                     cell.setOnClickPendingIntent(R.id.month_day, open(context, day));
@@ -60,7 +70,8 @@ public final class MonthWidget extends AppWidgetProvider {
             }
             layout.addView(R.id.month_rows, row);
         }
-        manager.updateAppWidget(ids, layout);
+        DayExtras.applyPhoto(context, layout);
+        return layout;
     }
 
     private static RemoteViews view(Context context, int layout) {

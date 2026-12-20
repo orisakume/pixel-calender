@@ -1,0 +1,4 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+ android:minWidth="235dp" android:minHeight="220dp" android:minResizeWidth="235dp" android:minResizeHeight="220dp"
+ android:targetCellWidth="5" android:targetCellHeight="4" android:updatePeriodMillis="1800000"
+ android:initialLayout="@layout/month_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>

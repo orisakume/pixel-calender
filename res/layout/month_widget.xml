@@ -1,8 +1,13 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_glass">
+    <ImageView android:id="@+id/widget_photo" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="centerCrop" android:alpha="0.32" android:visibility="gone" android:importantForAccessibility="no"/>
+<LinearLayout
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
-    android:paddingHorizontal="12dp" android:paddingVertical="8dp" android:background="@drawable/widget_glass">
+    android:paddingHorizontal="12dp" android:paddingVertical="8dp">
     <TextView android:id="@+id/month_heading" android:layout_width="match_parent" android:layout_height="27dp"
         android:gravity="center" android:textSize="17sp" android:textStyle="bold" android:textColor="#F3F5FF"/>
     <LinearLayout android:id="@+id/month_rows" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:orientation="vertical"/>
 </LinearLayout>
+</FrameLayout>

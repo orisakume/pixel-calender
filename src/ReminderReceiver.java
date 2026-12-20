@@ -129,7 +129,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
         }
         manager.createNotificationChannel(new NotificationChannel("reminders", word(data, "Reminders"), NotificationManager.IMPORTANCE_HIGH));
         if (!manager.areNotificationsEnabled()) return;
-        Intent open = new Intent(context, MainActivity.class).setData(Uri.fromParts("entry", tag, null)).putExtra("day", date);
+        Intent open = new Intent(context, MainActivity.class).setData(Uri.fromParts("entry", tag, null)).putExtra("day", entry.displayStart(occurrence).toLocalDate().toString());
         PendingIntent link = PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String message = entry.note.isEmpty() ? word(data, entry.birthday ? "Birthday" : "Reminder") : entry.note;
         manager.notify(tag, 1, new Notification.Builder(context, "reminders").setSmallIcon(R.drawable.calendar_icon)

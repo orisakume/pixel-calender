@@ -81,6 +81,7 @@ final class UiWords {
     static String get(Locale locale, String key) {
         String[] words = WORDS.get(key);
         int index = Arrays.asList(CalendarData.TAGS).indexOf(locale.getLanguage()) - 1;
+        if (index >= 5) return InternationalWords.get(index - 5, key);
         return words == null || index < 0 ? key : words[index];
     }
 }

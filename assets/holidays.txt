@@ -167,3 +167,54 @@ WB|2026-11-08|Kali Puja|diwali
 GB|2028-01-03|New Year's Day (substitute day)|
 GB|2028-04-14|Good Friday|
 GB|2028-04-17|Easter Monday|
+
+TG|06-02|Telangana Formation Day|india
+TG|2026-03-19|Ugadi|harvest
+TG|2026-08-10|Bonalu|bonalu
+TG|2026-10-18|Saddula Bathukamma|bathukamma
+TG|2027-01-14|Bhogi|harvest
+TG|2027-01-15|Sankranti|harvest
+TG|2027-04-07|Ugadi|harvest
+TG|2027-08-02|Bonalu|bonalu
+TG|2027-08-13|Varalakshmi Vratham|
+TG|2027-09-30|Bathukamma begins|bathukamma
+KA|11-01|Karnataka Rajyotsava|india
+KA|2027-04-07|Ugadi|harvest
+KA|2026-03-19|Ugadi|harvest
+KA|2027-01-14|Makara Sankranti|harvest
+KA|2027-05-09|Basava Jayanti|
+KA|2027-08-13|Varamahalakshmi Vrata|
+KA|2027-09-03|Gauri Puja|
+KA|2027-10-08|Mahanavami|durga
+KA|2027-10-28|Naraka Chaturdashi|diwali
+KL|2027-08-02|Karkadaka Vavu|
+KL|2027-08-28|Ayyankali Jayanti|
+KL|2027-09-11|First Onam|onam
+KL|2027-09-13|Third Onam|onam
+KL|2027-09-14|Fourth Onam|onam
+KL|2027-09-15|Sree Narayana Guru Jayanti|
+
+DE|01-01|New Year's Day|
+DE|05-01|Labour Day|
+DE|10-03|German Unity Day|india
+DE|12-25|Christmas|winter
+DE|12-26|Second Day of Christmas|winter
+ES|01-01|New Year's Day|
+ES|01-06|Epiphany|winter
+ES|05-01|Labour Day|
+ES|08-15|Assumption Day|
+ES|10-12|National Day of Spain|india
+ES|11-01|All Saints' Day|
+ES|12-06|Constitution Day|
+ES|12-08|Immaculate Conception|
+ES|12-25|Christmas|winter
+FR|01-01|New Year's Day|
+FR|05-01|Labour Day|
+FR|05-08|Victory in Europe Day|
+FR|07-14|French National Day|india
+FR|08-15|Assumption Day|
+FR|11-01|All Saints' Day|
+FR|11-11|Armistice Day|
+FR|12-25|Christmas|winter
+GB|2028-12-25|Christmas|winter
+GB|2028-12-26|Boxing Day|winter

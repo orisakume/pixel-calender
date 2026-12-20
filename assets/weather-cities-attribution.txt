@@ -1,0 +1,4 @@
+Weather location index derived from GeoNames cities15000.
+Source: https://download.geonames.org/export/dump/cities15000.zip
+License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Changes: retained country, city, subdivision code, coordinates, and population as a UTF-8 TSV.Region names: https://download.geonames.org/export/dump/admin1CodesASCII.txt (GeoNames, CC BY 4.0).
