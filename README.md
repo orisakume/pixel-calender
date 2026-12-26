@@ -29,7 +29,7 @@ Pixel Calender is an offline-first Android calendar with a liquid-glass interfac
 - **Calendar files** with iCalendar (.ics) import and export and local backup and restore for events and settings.
 - **Multiple reminders** at the selected time or up to a week ahead. Notifications offer **Snooze 10 min** and **Done**. Done silences the remaining alerts for that occurrence.
 - **Yearly birthdays** added manually or displayed from Android Contacts with permission. Tap a contact birthday to create a yearly entry with your own alerts.
-- **Regional holidays and festival themes** across 20 location choices. Choose a location during setup or in Settings. The app applies selected festival palettes automatically on their dates.
+- **Regional holidays and festival themes** across 21 location choices. Choose a location during setup or in Settings. The app applies selected festival palettes automatically on their dates.
 - **Optional Google Calendar integration** for reading visible calendars and saving events and guest lists to writable calendars through Android Calendar Provider.
 - **Liquid-glass home-screen widgets** include compact, medium, and large month grids, an agenda, and a countdown. Compare live previews and choose a shared gallery background under Settings > Add widget.
 - **Optional weather and moon phases** appear in the calendar. Day and Week can show cached daily high temperatures from Open-Meteo for a city selected by country and state or region. Both location lists are searchable.
@@ -38,7 +38,7 @@ Pixel Calender is an offline-first Android calendar with a liquid-glass interfac
 
 ### Regional coverage
 
-Choose from India, Kerala, Tamil Nadu, Delhi, Maharashtra, Odisha, Assam, West Bengal, the United States, the United Kingdom (England and Wales), Canada, Australia, Singapore, Japan, and Hong Kong. The bundled calendar includes a selected set of holidays and festivals for each location, with most movable dates covered for 2026–2027. Add secondary locations under Holiday calendars. England and Wales and Hong Kong can receive newer dates from their official feeds.
+Choose from India, Andhra Pradesh, Kerala, Tamil Nadu, Delhi, Maharashtra, Odisha, Assam, West Bengal, the United States, the United Kingdom (England and Wales), Canada, Australia, Singapore, Japan, and Hong Kong. The bundled calendar includes a selected set of holidays and festivals for each location, with most movable dates covered for 2026–2027. Add secondary locations under Holiday calendars. England and Wales and Hong Kong can receive newer dates from their official feeds.
 
 - **Planning tools** include Quick Add, tasks, event templates, time zones, duplication, and conflict warnings.
 

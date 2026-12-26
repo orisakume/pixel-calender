@@ -15,8 +15,8 @@ import java.util.*;
 import org.json.*;
 
 final class CalendarData {
-    static final String[] REGIONS = {"India","Kerala, India","Tamil Nadu, India","Delhi, India","United States","United Kingdom (England & Wales)","Canada","Australia","Singapore","Japan","Maharashtra, India","Odisha, India","Assam, India","West Bengal, India","Hong Kong","Telangana, India","Karnataka, India","Germany","Spain","France"};
-    static final String[] CODES = {"IN","KL","TN","DL","US","GB","CA","AU","SG","JP","MH","OD","AS","WB","HK","TG","KA","DE","ES","FR"};
+    static final String[] REGIONS = {"India","Andhra Pradesh, India","Kerala, India","Tamil Nadu, India","Delhi, India","United States","United Kingdom (England & Wales)","Canada","Australia","Singapore","Japan","Maharashtra, India","Odisha, India","Assam, India","West Bengal, India","Hong Kong","Telangana, India","Karnataka, India","Germany","Spain","France"};
+    static final String[] CODES = {"IN","AP","KL","TN","DL","US","GB","CA","AU","SG","JP","MH","OD","AS","WB","HK","TG","KA","DE","ES","FR"};
     static final String[] LANGS = {"English","हिन्दी","മലയാളം","தமிழ்","Français","日本語","Deutsch","Español"};
     static final String[] TAGS = {"en","hi","ml","ta","fr","ja","de","es"};
     static final int[] ALERT_MINUTES = {0, 10, 30, 60, 1440, 10080};
@@ -274,9 +274,19 @@ final class CalendarData {
             while ((line = input.readLine()) != null) {
                 String[] row = line.split("\\|", -1);
                 if (row.length != 4) continue;
-                if (!row[0].equals(region) && !(row[0].equals("IN") && Arrays.asList("KL","TN","DL","MH","OD","AS","WB","TG","KA").contains(region))) continue;
+                if (!row[0].equals(region) && !(row[0].equals("IN") && Arrays.asList("KL","TN","DL","MH","OD","AS","WB","TG","KA","AP").contains(region))) continue;
                 LocalDate day = row[1].length() == 5 ? MonthDay.parse("--" + row[1]).atYear(year) : LocalDate.parse(row[1]);
-                if (day.getYear() == year) add(days, day, row[2], row[3]);
+                if (day.getYear() != year) continue;
+                if (row[0].equals("AP") || row[0].equals("TG") || row[0].equals("KA")) {
+                    String inheritedName = row[2];
+                    if (inheritedName.equals("Vinayaka Chavithi")) inheritedName = "Ganesh Chaturthi";
+                    if (inheritedName.equals("Sri Krishna Ashtami")) inheritedName = "Janmashtami";
+                    if (inheritedName.equals("Vijaya Dasami")) inheritedName = "Dussehra";
+                    String replaced = inheritedName;
+                    for (List<Holiday> list : days.values()) list.removeIf(item -> item.name.equals(replaced));
+                    days.values().removeIf(List::isEmpty);
+                }
+                add(days, day, row[2], row[3]);
             }
         } catch (IOException ignored) { }
         LocalDate jan = LocalDate.of(year, 1, 1);

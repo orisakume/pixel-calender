@@ -173,7 +173,6 @@ TG|2026-03-19|Ugadi|harvest
 TG|2026-08-10|Bonalu|bonalu
 TG|2026-10-18|Saddula Bathukamma|bathukamma
 TG|2027-01-14|Bhogi|harvest
-TG|2027-01-15|Sankranti|harvest
 TG|2027-04-07|Ugadi|harvest
 TG|2027-08-02|Bonalu|bonalu
 TG|2027-08-13|Varalakshmi Vratham|
@@ -181,7 +180,7 @@ TG|2027-09-30|Bathukamma begins|bathukamma
 KA|11-01|Karnataka Rajyotsava|india
 KA|2027-04-07|Ugadi|harvest
 KA|2026-03-19|Ugadi|harvest
-KA|2027-01-14|Makara Sankranti|harvest
+KA|2027-01-14|Makara Sankranthi|harvest
 KA|2027-05-09|Basava Jayanti|
 KA|2027-08-13|Varamahalakshmi Vrata|
 KA|2027-09-03|Gauri Puja|
@@ -218,3 +217,51 @@ FR|11-11|Armistice Day|
 FR|12-25|Christmas|winter
 GB|2028-12-25|Christmas|winter
 GB|2028-12-26|Boxing Day|winter
+
+IN|2026-01-14|Makara Sankranthi|harvest
+IN|2026-02-15|Maha Shivaratri|durga
+IN|2026-03-19|Ugadi|harvest
+IN|2027-01-14|Makara Sankranthi|harvest
+IN|2027-03-06|Maha Shivaratri|durga
+IN|2027-04-07|Ugadi|harvest
+IN|2027-04-15|Ram Navami|diwali
+TG|2027-01-15|Makara Sankranthi|harvest
+AP|2026-01-14|Bhogi|harvest
+AP|2026-01-15|Makara Sankranthi|harvest
+AP|2026-01-16|Kanuma|harvest
+AP|2026-01-23|Sri Panchami|harvest
+AP|2026-03-03|Holi|holi
+AP|2026-03-27|Ram Navami|diwali
+AP|2026-04-20|Basava Jayanti|harvest
+AP|2026-07-16|Rath Yatra|rath
+AP|2026-07-29|Guru Purnima|moon
+AP|2026-08-21|Varalakshmi Vratam|harvest
+AP|2026-09-04|Sri Krishna Ashtami|holi
+AP|2026-09-14|Vinayaka Chavithi|diwali
+AP|2026-10-10|Mahalaya Amavasya|durga
+AP|2026-10-18|Durgashtami|durga
+AP|2026-10-20|Vijaya Dasami|durga
+AP|2026-11-24|Karthika Purnima|moon
+AP|2027-01-14|Bhogi|harvest
+AP|2027-01-15|Makara Sankranthi|harvest
+AP|2027-01-16|Kanuma|harvest
+AP|2027-02-11|Sri Panchami|harvest
+AP|2027-02-13|Ratha Saptami|harvest
+AP|2027-02-17|Bhishma Ekadashi|harvest
+AP|2027-03-22|Holi|holi
+AP|2027-05-09|Basava Jayanti|harvest
+AP|2027-05-11|Adi Shankara Jayanti|harvest
+AP|2027-05-18|Narasimha Jayanti|diwali
+AP|2027-05-30|Hanuman Jayanti|diwali
+AP|2027-07-05|Rath Yatra|rath
+AP|2027-07-14|Tholi Ekadashi|harvest
+AP|2027-07-18|Guru Purnima|moon
+AP|2027-08-13|Varalakshmi Vratam|harvest
+AP|2027-08-24|Sri Krishna Ashtami|holi
+AP|2027-09-04|Vinayaka Chavithi|diwali
+AP|2027-09-30|Mahalaya Amavasya|durga
+AP|2027-10-07|Durgashtami|durga
+AP|2027-10-08|Mahanavami|durga
+AP|2027-10-09|Vijaya Dasami|durga
+AP|2027-10-28|Naraka Chaturdashi|diwali
+AP|2027-11-14|Karthika Purnima|moon
